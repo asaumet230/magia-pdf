@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// USER AUTHENTICATION MODELS
+// ============================================
+
+// Modelo de usuario con autenticación
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String   // Hashed con bcrypt
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  scrapeSessions ScrapeSession[]
+  credentials    UserCredentials?
+
+  @@index([email])
+  @@map("users")
+}
+
+// Credenciales de API por usuario (WooCommerce, Shopify)
+model UserCredentials {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // WooCommerce API Credentials
+  wooCommerceConsumerKey    String?
+  wooCommerceConsumerSecret String?
+  wooCommerceStoreUrl       String? // URL de la tienda WooCommerce (ej: https://mitienda.com)
+
+  // Shopify API Credentials (para uso futuro)
+  shopifyAccessToken String?
+  shopifyShopDomain  String? // Dominio de Shopify (ej: mitienda.myshopify.com)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_credentials")
+}
+
+// ============================================
+// SCRAPING MODELS
+// ============================================
+
+
+// Modelo para guardar sesiones de scraping
+model ScrapeSession {
+  id          String    @id @default(cuid())
+  url         String    // URL de la tienda scrapeada
+  platform    String    // shopify, woocommerce
+  totalFound  Int       @default(0) // Total de productos encontrados
+  status      String    @default("success") // success, error
+  errorMessage String? // Mensaje de error si falla
+  createdAt   DateTime  @default(now())
+
+  // Relación con usuario
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Relación: una sesión tiene muchos productos
+  products    Product[]
+
+  @@index([platform])
+  @@index([createdAt])
+  @@index([userId])
+  @@map("scrape_sessions")
+}
+
+// Modelo para guardar productos scrapeados
+model Product {
+  id              String   @id @default(cuid())
+  externalId      String   // ID del producto en la tienda original
+  title           String   // Nombre del producto
+  price           String   // Precio (como string para manejar decimales)
+  currency        String   @default("USD") // Moneda
+
+  // Imagen principal (backward compatibility)
+  image           String?  // URL de la imagen principal
+
+  // Información extendida
+  images          Json?    // Array de todas las imágenes del producto
+  productUrl      String   // URL del producto en la tienda
+  description     String?  @db.Text // Descripción del producto
+  shortDescription String? @db.Text // Descripción corta
+
+  // Información de producto
+  sku             String?  // SKU del producto
+  stock           Int?     // Cantidad en stock
+  stockStatus     String?  // in_stock, out_of_stock, on_backorder
+
+  // Categorización
+  categories      Json?    // Array de categorías
+  tags            Json?    // Array de tags
+
+  // Variaciones y atributos
+  variations      Json?    // Array de variaciones (tallas, colores, etc.)
+  attributes      Json?    // Atributos del producto (color, talla, material, etc.)
+
+  // Precios adicionales
+  regularPrice    String?  // Precio regular (sin descuento)
+  salePrice       String?  // Precio en oferta
+  onSale          Boolean  @default(false) // Si está en oferta
+
+  // Metadata adicional
+  platform        String   // shopify, woocommerce
+  rawData         Json?    // Datos completos del API (para debugging)
+
+  // Relación con la sesión de scraping
+  scrapeSessionId String
+  scrapeSession   ScrapeSession @relation(fields: [scrapeSessionId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([externalId])
+  @@index([platform])
+  @@index([scrapeSessionId])
+  @@index([createdAt])
+  @@index([sku])
+  @@map("products")
+}
