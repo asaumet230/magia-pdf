@@ -27,114 +27,33 @@ export default function CatalogPage() {
   };
 
   const generatePDF = async () => {
-    if (!catalogRef.current || !catalogData) return;
-
-    // Validación: máximo 50 productos para evitar timeout
-    // if (catalogData.totalProducts > 50) {
-    //   alert(`Tu catálogo tiene ${catalogData.totalProducts} productos. Por favor genera catálogos de máximo 50 productos para evitar timeouts.`);
-    //   return;
-    // }
+    // Validación: máximo 50 productos... YA NO ES NECESARIA con Async Jobs
+    // Pero podríamos mantener un aviso si son muchísimos.
 
     setGenerating(true);
 
     try {
-      // 1. Extraer estilos CSS computados del DOM
-      const styles = Array.from(document.styleSheets)
-        .map(styleSheet => {
-          try {
-            return Array.from(styleSheet.cssRules)
-              .map(rule => rule.cssText)
-              .join('\n');
-          } catch (e) {
-            // Algunas hojas de estilo pueden estar bloqueadas por CORS
-            console.warn('Could not access stylesheet:', styleSheet.href);
-            return '';
-          }
-        })
-        .join('\n');
+      // Importar dinámicamente el Server Action para usarlo en Client Component
+      const { requestCatalogGeneration } = await import('@/app/actions/catalog-actions');
 
-      // 2. Serializar el HTML del catálogo
-      let catalogHTML = catalogRef.current.innerHTML;
+      const result = await requestCatalogGeneration();
 
-      // 3. Convertir URLs relativas a absolutas (incluyendo imágenes optimizadas de Next.js)
-      const baseUrl = window.location.origin;
-
-      // Reemplazar URLs relativas por absolutas
-      catalogHTML = catalogHTML.replace(/src="\/([^"]+)"/g, `src="${baseUrl}/$1"`);
-
-      // Reemplazar imágenes de Next.js (_next/image) con URLs directas
-      // Next.js Image usa: /_next/image?url=ENCODED_URL&w=WIDTH&q=QUALITY
-      catalogHTML = catalogHTML.replace(
-        /src="[^"]*\/_next\/image\?url=([^&"]+)[^"]*"/g,
-        (match, encodedUrl) => {
-          try {
-            const decodedUrl = decodeURIComponent(encodedUrl);
-            // Si la URL ya es absoluta, usarla; si no, hacerla absoluta
-            const finalUrl = decodedUrl.startsWith('http') ? decodedUrl : `${baseUrl}${decodedUrl}`;
-            return `src="${finalUrl}"`;
-          } catch (e) {
-            console.error('Error decoding image URL:', e);
-            return match; // Mantener original si falla
-          }
-        }
-      );
-
-      // 4. Preparar datos para enviar
-      const fileName = `catalogo-${new Date().toISOString().split('T')[0]}`;
-
-      // Debug: Log del HTML procesado (solo en desarrollo)
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[PDF] HTML length:', catalogHTML.length);
-        console.log('[PDF] CSS length:', styles.length);
-        // Extraer y mostrar las URLs de imágenes
-        const imageUrls = [...catalogHTML.matchAll(/src="([^"]+)"/g)].map(m => m[1]);
-        console.log('[PDF] Image URLs:', imageUrls);
+      if (result.success) {
+        // Redirigir a la página de "Mis Catálogos" donde verán el estado
+        router.push('/my-catalogs');
+      } else {
+        throw new Error('No se pudo iniciar el trabajo');
       }
-
-      // 5. Llamar al API route
-      const response = await fetch('/api/generate-pdf', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          html: catalogHTML,
-          css: styles,
-          fileName,
-        }),
-      });
-
-      // 4. Manejo de errores
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `Error del servidor: ${response.status}`);
-      }
-
-      // 5. Obtener el PDF como blob
-      const pdfBlob = await response.blob();
-
-      // 6. Descargar el PDF
-      const url = window.URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${fileName}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
 
     } catch (error) {
-      console.error('Error generating PDF:', error);
+      console.error('Error initiating PDF generation:', error);
 
-      // Mejor manejo de errores con mensajes específicos
       const errorMessage = error instanceof Error
         ? error.message
-        : 'Error desconocido al generar el PDF';
+        : 'Error desconocido al solicitar el PDF';
 
-      alert(`Error al generar el PDF: ${errorMessage}. Por favor, intenta de nuevo.`);
-
-    } finally {
-      setGenerating(false);
+      alert(`Error: ${errorMessage}. Intenta de nuevo.`);
+      setGenerating(false); // Solo parar loading si falló, si redirige no es necesario (pero mal no hace)
     }
   };
 
@@ -142,7 +61,7 @@ export default function CatalogPage() {
     return (
       <div className="min-h-screen bg-slate-100 relative overflow-hidden flex items-center justify-center">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:140px_140px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
         <div className="relative z-10 text-center">
           <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4 text-sky-600" />
           <p className="text-slate-600">Cargando productos para el catálogo...</p>
@@ -155,7 +74,7 @@ export default function CatalogPage() {
     return (
       <div className="min-h-screen bg-slate-100 relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:140px_140px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
         <div className="relative z-10 container mx-auto px-4 py-12 max-w-4xl">
           <Button
             variant="ghost"
@@ -174,7 +93,7 @@ export default function CatalogPage() {
             <p className="text-slate-600 mb-6">
               Primero debes scrapear productos de una tienda para poder generar un catálogo en PDF.
             </p>
-            <Button onClick={() => router.push('/')} className="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white">
+            <Button onClick={() => router.push('/')} className="bg-linear-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white">
               Ir a scrapear productos
             </Button>
           </div>
@@ -198,7 +117,7 @@ export default function CatalogPage() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:140px_140px]" />
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
       <div className="relative z-10 container mx-auto px-4 py-12 max-w-6xl">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
@@ -220,7 +139,7 @@ export default function CatalogPage() {
           <Button
             onClick={generatePDF}
             disabled={generating}
-            className="gap-2 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-md shadow-blue-200/60"
+            className="gap-2 bg-linear-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-md shadow-blue-200/60"
           >
             {generating ? (
               <>

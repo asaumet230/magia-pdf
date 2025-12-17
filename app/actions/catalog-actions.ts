@@ -25,10 +25,11 @@ export interface CatalogData {
 /**
  * Get all products from the current user for catalog generation
  */
-export async function getProductsForCatalog(): Promise<CatalogData | null> {
+/**
+ * Get all products for a specific user ID
+ */
+export async function getProductsForUser(userId: string): Promise<CatalogData | null> {
     try {
-        const userId = await getCurrentUserId();
-
         // Get user info
         const user = await prisma.user.findUnique({
             where: { id: userId },
@@ -84,4 +85,53 @@ export async function getProductsForCatalog(): Promise<CatalogData | null> {
         console.error('[Catalog] Error fetching products:', error);
         return null;
     }
+}
+
+/**
+ * Get all products from the current user for catalog generation
+ */
+export async function getProductsForCatalog(): Promise<CatalogData | null> {
+    const userId = await getCurrentUserId();
+    return getProductsForUser(userId);
+}
+
+/**
+ * Request a new catalog generation job
+ */
+export async function requestCatalogGeneration() {
+    try {
+        const userId = await getCurrentUserId();
+
+        // Create job record
+        const job = await prisma.catalogJob.create({
+            data: {
+                userId,
+                status: 'PENDING',
+            },
+        });
+
+        // Trigger processing in background (FIRE AND FORGET)
+        // We import dynamically to avoid issues with server actions if possible, 
+        // or just rely on the runtime.
+        const { processCatalogJob } = await import('@/app/lib/jobs/catalog-generator');
+
+        // No 'await' here to return immediately to the client
+        processCatalogJob(job.id).catch(err => console.error('Background generation failed', err));
+
+        return { success: true, jobId: job.id };
+    } catch (error) {
+        console.error('[Catalog] Error requesting generation:', error);
+        throw new Error('No se pudo iniciar la generación del catálogo');
+    }
+}
+
+/**
+ * Get user's catalog jobs
+ */
+export async function getCatalogJobs() {
+    const userId = await getCurrentUserId();
+    return prisma.catalogJob.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+    });
 }

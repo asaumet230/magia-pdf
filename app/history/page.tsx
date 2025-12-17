@@ -31,7 +31,7 @@ export default function HistoryPage() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-[size:140px_140px]" />
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
       <div className="relative z-10 container mx-auto px-4 py-10 max-w-7xl">
         {/* Header */}
         <div className="mb-8 rounded-3xl bg-white/90 border border-slate-200 shadow-[0_20px_80px_rgba(59,130,246,0.08)] p-6 sm:p-8">
@@ -73,7 +73,7 @@ export default function HistoryPage() {
               </Button>
               <Button
                 onClick={() => router.push('/catalog')}
-                className="gap-2 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white"
+                className="gap-2 bg-linear-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white"
               >
                 Generar PDF
               </Button>
@@ -89,21 +89,19 @@ export default function HistoryPage() {
           <div className="flex gap-4 border-b border-slate-200 pb-4 mb-6">
             <button
               onClick={() => setViewMode('sessions')}
-              className={`pb-2 px-4 font-semibold transition-colors ${
-                viewMode === 'sessions'
+              className={`pb-2 px-4 font-semibold transition-colors ${viewMode === 'sessions'
                   ? 'border-b-2 border-sky-500 text-sky-700'
                   : 'text-slate-500 hover:text-slate-700'
-              }`}
+                }`}
             >
               Sesiones de Scraping
             </button>
             <button
               onClick={() => setViewMode('products')}
-              className={`pb-2 px-4 font-semibold transition-colors ${
-                viewMode === 'products'
+              className={`pb-2 px-4 font-semibold transition-colors ${viewMode === 'products'
                   ? 'border-b-2 border-sky-500 text-sky-700'
                   : 'text-slate-500 hover:text-slate-700'
-              }`}
+                }`}
             >
               Todos los Productos
             </button>

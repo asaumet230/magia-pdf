@@ -1,0 +1,203 @@
+'use client';
+
+import Image from 'next/image';
+import { LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+export interface SourceOption {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: string;
+  description: string;
+  setupTime?: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  isPremium?: boolean;
+  disabled?: boolean;
+  imagePath?: string;
+}
+
+interface SourceSelectorProps {
+  title?: string;
+  subtitle?: string;
+  options: SourceOption[];
+  onSelect: (sourceId: string) => void;
+  selectedId?: string;
+  className?: string;
+}
+
+export function SourceSelector({
+  title = '¿De dónde vienen tus productos?',
+  subtitle,
+  options,
+  onSelect,
+  selectedId,
+  className,
+}: SourceSelectorProps) {
+  return (
+    <div className={cn('space-y-6', className)}>
+      {/* Header */}
+      <div className="text-center space-y-2 mb-10">
+        <h2 className="text-3xl md:text-4xl font-semibold text-slate-900">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="text-slate-600 text-lg">{subtitle}</p>
+        )}
+      </div>
+
+      {/* Options Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {options.map((option) => (
+          <SourceCard
+            key={option.id}
+            option={option}
+            isSelected={selectedId === option.id}
+            onSelect={() => onSelect(option.id)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface SourceCardProps {
+  option: SourceOption;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
+  const Icon = option.icon;
+
+  const difficultyColors = {
+    easy: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+    medium: 'text-amber-600 bg-amber-50 border-amber-200',
+    hard: 'text-red-600 bg-red-50 border-red-200',
+  };
+
+  const difficultyLabels = {
+    easy: 'Fácil',
+    medium: 'Medio',
+    hard: 'Avanzado',
+  };
+
+  return (
+    <button
+      onClick={onSelect}
+      disabled={option.disabled}
+      className={cn(
+        'relative group rounded-3xl p-6 md:p-8 border-2 transition-all duration-300 text-left',
+        'hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] hover:-translate-y-2',
+        'focus:outline-none focus:ring-4 focus:ring-sky-100',
+        'disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:transform-none',
+        isSelected
+          ? 'border-sky-500 bg-sky-50/50 shadow-xl shadow-sky-100 ring-1 ring-sky-500'
+          : 'border-sky-100 bg-white hover:border-sky-400 shadow-[0_10px_30px_rgba(0,0,0,0.04)]'
+      )}
+    >
+      {/* Badge de estado */}
+      {option.badge && (
+        <div className="absolute top-4 right-4">
+          <Badge
+            variant="secondary"
+            className={cn(
+              'text-xs font-semibold',
+              option.badge === 'Más popular' && 'bg-sky-600 text-white',
+              option.badge === 'Beta' && 'bg-amber-500 text-white',
+              option.badge === 'Nuevo' && 'bg-emerald-500 text-white'
+            )}
+          >
+            {option.badge}
+          </Badge>
+        </div>
+      )}
+
+      {/* Premium badge */}
+      {option.isPremium && (
+        <div className="absolute top-4 right-4">
+          <Badge className="bg-linear-to-r from-amber-500 to-orange-500 text-white text-xs font-semibold">
+            Premium
+          </Badge>
+        </div>
+      )}
+
+      {/* Icon or Image */}
+      <div
+        className={cn(
+          'w-16 h-16 rounded-xl flex items-center justify-center mb-4 transition-colors overflow-hidden',
+          isSelected
+            ? 'bg-sky-500 text-white'
+            : 'bg-slate-100 text-slate-700 group-hover:bg-sky-100 group-hover:text-sky-600'
+        )}
+      >
+        {option.imagePath ? (
+          <div className="relative w-full h-full p-3">
+            <Image
+              src={option.imagePath}
+              alt={option.label}
+              fill
+              className="object-contain"
+            />
+          </div>
+        ) : (
+          <Icon size={28} />
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="space-y-3">
+        <h3 className="text-xl font-bold text-slate-900 group-hover:text-sky-600 transition-colors">
+          {option.label}
+        </h3>
+        <p className="text-base text-slate-700 leading-relaxed font-medium">
+          {option.description}
+        </p>
+
+        {/* Metadata */}
+        <div className="flex flex-wrap gap-2 pt-2">
+          {option.setupTime && (
+            <span className="inline-flex items-center text-xs text-slate-600 bg-slate-100 rounded-full px-2 py-1">
+              ⏱️ {option.setupTime}
+            </span>
+          )}
+          {option.difficulty && (
+            <span
+              className={cn(
+                'inline-flex items-center text-xs rounded-full px-2 py-1 border',
+                difficultyColors[option.difficulty]
+              )}
+            >
+              {difficultyLabels[option.difficulty]}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Selected indicator */}
+      {isSelected && (
+        <div className="absolute top-0 right-0 w-6 h-6 bg-sky-500 rounded-bl-lg rounded-tr-xl flex items-center justify-center">
+          <svg
+            className="w-4 h-4 text-white"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+      )}
+
+      {/* Disabled overlay */}
+      {option.disabled && (
+        <div className="absolute inset-0 bg-white/70 rounded-2xl flex items-center justify-center">
+          <span className="text-sm font-medium text-slate-600">Próximamente</span>
+        </div>
+      )}
+    </button>
+  );
+}

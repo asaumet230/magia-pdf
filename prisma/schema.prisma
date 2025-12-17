@@ -26,6 +26,7 @@ model User {
   // Relaciones
   scrapeSessions ScrapeSession[]
   credentials    UserCredentials?
+  catalogJobs    CatalogJob[]
 
   @@index([email])
   @@map("users")
@@ -132,4 +133,24 @@ model Product {
   @@index([createdAt])
   @@index([sku])
   @@map("products")
+}
+
+// ============================================
+// JOB QUEUE MODELS
+// ============================================
+
+model CatalogJob {
+  id        String   @id @default(cuid())
+  status    String   @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+  fileUrl   String?  // URL to download the PDF
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("catalog_jobs")
 }
