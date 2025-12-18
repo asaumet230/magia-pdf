@@ -1,7 +1,7 @@
 'use server';
 
-import { prisma } from '@/app/lib/database/prisma-client';
-import { getCurrentUserId } from '@/app/lib/auth/middleware';
+import { prisma } from '@/lib/database/prisma-client';
+import { getCurrentUserId } from '@/lib/auth/middleware';
 
 export interface CatalogProduct {
     id: string;
@@ -113,7 +113,7 @@ export async function requestCatalogGeneration() {
         // Trigger processing in background (FIRE AND FORGET)
         // We import dynamically to avoid issues with server actions if possible, 
         // or just rely on the runtime.
-        const { processCatalogJob } = await import('@/app/lib/jobs/catalog-generator');
+        const { processCatalogJob } = await import('@/lib/jobs/catalog-generator');
 
         // No 'await' here to return immediately to the client
         processCatalogJob(job.id).catch(err => console.error('Background generation failed', err));

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Download, FileText, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+
+import { Button } from '@/components/ui';
 import { getProductsForCatalog, CatalogData } from '@/app/actions/catalog-actions';
-import Image from 'next/image';
 
 export default function CatalogPage() {
   const router = useRouter();

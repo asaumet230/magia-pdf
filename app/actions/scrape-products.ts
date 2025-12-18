@@ -1,10 +1,10 @@
 'use server';
 
-import { ScrapeResult, ScraperConfig } from '@/app/types/product';
-import { ScraperOrchestrator } from '@/app/lib/services/scraper-orchestrator';
-import { ProductRepository } from '@/app/lib/repositories/product-repository';
-import { ProductPersistenceService } from '@/app/lib/services/product-persistence-service';
-import { getCurrentUserId } from '@/app/lib/auth/middleware';
+import { ScrapeResult, ScraperConfig } from '@/interfaces/product';
+import { ScraperOrchestrator } from '@/lib/services/scraper-orchestrator';
+import { ProductRepository } from '@/lib/repositories/product-repository';
+import { ProductPersistenceService } from '@/lib/services/product-persistence-service';
+import { getCurrentUserId } from '@/lib/auth/middleware';
 import { getCredentials } from './credentials-actions';
 
 // Server Action: Punto de entrada para el scraping desde el cliente

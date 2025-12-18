@@ -269,9 +269,9 @@ Los componentes están diseñados para ser reutilizables:
 
 ```typescript
 // Usar en otra página
-import { StatsCards } from '@/app/components/history/StatsCards'
-import { ProductsTable } from '@/app/components/history/ProductsTable'
-import { SearchBar } from '@/app/components/history/SearchBar'
+import { StatsCards } from '@/components'
+import { ProductsTable } from '@/components'
+import { SearchBar } from '@/components'
 ```
 
 ---

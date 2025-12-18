@@ -3,10 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { StatsCards } from '../components/history/StatsCards';
-import { SessionsList } from '../components/history/SessionsList';
-import { ProductsTable } from '../components/history/ProductsTable';
+import { Button } from '@/components/ui';
+import { StatsCards, SessionsList, ProductsTable } from '@/components/history';
 import { getStats } from '@/app/actions/database-actions';
 
 type ViewMode = 'sessions' | 'products';

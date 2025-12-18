@@ -1,7 +1,7 @@
 'use server';
 
-import { prisma } from '@/app/lib/database/prisma-client';
-import { getCurrentUserId } from '@/app/lib/auth/middleware';
+import { prisma } from '@/lib/database/prisma-client';
+import { getCurrentUserId } from '@/lib/auth/middleware';
 
 export interface SaveCredentialsResult {
     success: boolean;

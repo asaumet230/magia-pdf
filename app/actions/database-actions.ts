@@ -1,7 +1,7 @@
 'use server';
 
-import { ProductRepository } from '@/app/lib/repositories/product-repository';
-import { getCurrentUserId } from '@/app/lib/auth/middleware';
+import { ProductRepository } from '@/lib/repositories/product-repository';
+import { getCurrentUserId } from '@/lib/auth/middleware';
 
 // Server Actions para consultar datos de la base de datos
 

@@ -1,8 +1,8 @@
 'use server';
 
-import { prisma } from '@/app/lib/database/prisma-client';
-import { hashPassword, verifyPassword } from '@/app/lib/auth/password';
-import { setSession, clearSession, getSession } from '@/app/lib/auth/session';
+import { prisma } from '@/lib/database/prisma-client';
+import { hashPassword, verifyPassword } from '@/lib/auth/password';
+import { setSession, clearSession, getSession } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
 
 export interface AuthResult {

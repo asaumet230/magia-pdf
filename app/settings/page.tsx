@@ -1,7 +1,7 @@
-import { requireAuth } from '@/app/lib/auth/middleware';
-import { CredentialsForm } from '@/app/components/settings/CredentialsForm';
+import { requireAuth } from '@/lib/auth/middleware';
+import { Button } from '@/components/ui';
+import { CredentialsForm } from '@/components/settings';
 import { getCurrentUser } from '@/app/actions/auth-actions';
-import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 

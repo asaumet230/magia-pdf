@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyToken } from './app/lib/auth/jwt';
+import { verifyToken } from '@/lib/auth/jwt';
 
 // Rutas que requieren autenticación
 const protectedRoutes = ['/', '/history', '/settings', '/catalog'];

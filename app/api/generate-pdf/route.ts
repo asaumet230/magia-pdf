@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import puppeteer from 'puppeteer';
-import { verifyToken } from '@/app/lib/auth/jwt';
+import { verifyToken } from '@/lib/auth/jwt';
 
 // Configuración específica para Railway
 const PUPPETEER_ARGS = [
