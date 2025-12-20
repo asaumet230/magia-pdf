@@ -11,7 +11,6 @@ import {
   Store,
   User,
   FileSpreadsheet,
-  Settings,
 } from 'lucide-react';
 
 import { requireAuth } from '@/lib/auth/middleware';
@@ -34,7 +33,7 @@ export default async function ProfilePage() {
         ? `Dominio: ${credentials.shopifyShopDomain}`
         : 'Sin dominio configurado',
       icon: ShoppingBag,
-      href: '/settings?setup=shopify',
+      href: null,
     },
     {
       name: 'WooCommerce',
@@ -43,14 +42,14 @@ export default async function ProfilePage() {
         ? `URL: ${credentials.wooCommerceStoreUrl}`
         : 'Sin URL configurada',
       icon: Store,
-      href: '/settings?setup=woocommerce',
+      href: null,
     },
     {
       name: 'CSV / Excel',
       status: 'Disponible',
       detail: 'Carga manual de archivos sin configuración',
       icon: FileSpreadsheet,
-      href: '/settings',
+      href: null,
     },
   ];
 
@@ -62,12 +61,6 @@ export default async function ProfilePage() {
             <Link href="/">
               <ArrowLeft size={16} />
               Volver al inicio
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="gap-2">
-            <Link href="/settings">
-              <Settings size={16} />
-              Ajustar credenciales
             </Link>
           </Button>
         </div>
@@ -154,7 +147,7 @@ export default async function ProfilePage() {
             <CardDescription>Gestiona las integraciones y credenciales.</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {services.map(({ name, status, detail, icon: Icon, href }) => (
+            {services.map(({ name, status, detail, icon: Icon }) => (
               <div
                 key={name}
                 className="rounded-xl border border-slate-200 bg-white/80 p-4 shadow-sm flex flex-col gap-3"
@@ -171,14 +164,9 @@ export default async function ProfilePage() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-600">{detail}</p>
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="w-full justify-center"
-                >
-                  <Link href={href}>Configurar</Link>
-                </Button>
+                <span className="text-xs font-semibold text-slate-500">
+                  Configuración no disponible
+                </span>
               </div>
             ))}
           </CardContent>

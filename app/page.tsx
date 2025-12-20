@@ -73,8 +73,8 @@ export default function Home() {
       // Redirigir a página específica (por implementar)
       alert(`Funcionalidad "${sourceId}" próximamente disponible`);
     } else {
-      // No tiene credenciales, redirigir a settings
-      router.push('/settings?setup=' + sourceId);
+      // No tiene credenciales, informar al usuario
+      router.push('/settigns?setup=' + sourceId);
     }
   };
 

@@ -92,10 +92,6 @@ export default function CatalogsPage() {
     setFilteredCatalogs(filtered);
   };
 
-  const handleViewProducts = (catalogId: string) => {
-    router.push(`/products?catalogId=${catalogId}`);
-  };
-
   const handleGeneratePDF = (catalogId: string) => {
     localStorage.setItem('selectedCatalogId', catalogId);
     router.push('/catalog');
@@ -286,7 +282,6 @@ export default function CatalogsPage() {
               <CatalogSourceCard
                 key={catalog.id}
                 catalog={catalog}
-                onViewProducts={handleViewProducts}
                 onGeneratePDF={handleGeneratePDF}
                 onSync={handleSync}
                 onVisitStore={handleVisitStore}

@@ -34,7 +34,7 @@ export interface CatalogSource {
 
 export interface CatalogSourceCardProps {
   catalog: CatalogSource;
-  onViewProducts: (catalogId: string) => void;
+  onViewProducts?: (catalogId: string) => void;
   onGeneratePDF: (catalogId: string) => void;
   onSync: (catalogId: string) => void;
   onVisitStore?: (url: string) => void;
@@ -145,14 +145,16 @@ export function CatalogSourceCard({
 
       {/* Actions */}
       <div className="px-6 py-4 flex items-center gap-3">
-        <Button
-          variant="outline"
-          onClick={() => onViewProducts(catalog.id)}
-          className="flex-1"
-        >
-          <Eye className="mr-2" size={16} />
-          Ver productos
-        </Button>
+        {onViewProducts && (
+          <Button
+            variant="outline"
+            onClick={() => onViewProducts(catalog.id)}
+            className="flex-1"
+          >
+            <Eye className="mr-2" size={16} />
+            Ver productos
+          </Button>
+        )}
         <Button
           onClick={() => onGeneratePDF(catalog.id)}
           className="flex-1 bg-slate-900 text-white hover:bg-slate-800"

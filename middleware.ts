@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { verifyToken } from '@/lib/auth/jwt';
 
 // Rutas que requieren autenticación
-const protectedRoutes = ['/', '/history', '/settings', '/catalog'];
+const protectedRoutes = ['/', '/catalog'];
 
 // Rutas solo para usuarios no autenticados
 const authRoutes = ['/login', '/register'];
