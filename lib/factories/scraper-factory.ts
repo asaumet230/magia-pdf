@@ -18,11 +18,4 @@ export class ScraperFactory {
         return null;
     }
   }
-
-  static getAllScrapers(config?: ScraperConfig): IScraper[] {
-    return [
-      new ShopifyScraper(),
-      new WooCommerceScraper(config?.woocommerceCredentials),
-    ];
-  }
 }

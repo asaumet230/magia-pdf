@@ -4,14 +4,14 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { StatsCards, SessionsList, ProductsTable } from '@/components/history';
+import { StatsCards, CatalogsList, ProductsTable } from '@/components/history';
 import { getStats } from '@/app/actions/database-actions';
 
-type ViewMode = 'sessions' | 'products';
+type ViewMode = 'catalogs' | 'products';
 
 export default function HistoryPage() {
   const router = useRouter();
-  const [viewMode, setViewMode] = useState<ViewMode>('sessions');
+  const [viewMode, setViewMode] = useState<ViewMode>('catalogs');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -44,7 +44,7 @@ export default function HistoryPage() {
                   Todo lo que has scrapeado, organizado.
                 </h1>
                 <p className="mt-2 text-slate-600 text-base">
-                  Revisa sesiones, productos guardados en base de datos y genera PDFs listos para compartir.
+                  Revisa catálogos, productos guardados en base de datos y genera PDFs listos para compartir.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 text-sm text-slate-600">
@@ -86,13 +86,13 @@ export default function HistoryPage() {
         <div className="bg-white/95 rounded-3xl shadow-[0_16px_60px_rgba(59,130,246,0.06)] p-6 mb-6 border border-slate-200">
           <div className="flex gap-4 border-b border-slate-200 pb-4 mb-6">
             <button
-              onClick={() => setViewMode('sessions')}
-              className={`pb-2 px-4 font-semibold transition-colors ${viewMode === 'sessions'
+              onClick={() => setViewMode('catalogs')}
+              className={`pb-2 px-4 font-semibold transition-colors ${viewMode === 'catalogs'
                   ? 'border-b-2 border-sky-500 text-sky-700'
                   : 'text-slate-500 hover:text-slate-700'
                 }`}
             >
-              Sesiones de Scraping
+              Catálogos
             </button>
             <button
               onClick={() => setViewMode('products')}
@@ -105,8 +105,8 @@ export default function HistoryPage() {
             </button>
           </div>
 
-          {viewMode === 'sessions' ? (
-            <SessionsList />
+          {viewMode === 'catalogs' ? (
+            <CatalogsList />
           ) : (
             <ProductsTable />
           )}

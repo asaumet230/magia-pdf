@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     // Get WooCommerce catalog stats if connected
     let stats = null;
     if (user.credentials?.wooCommerceStoreUrl) {
-      const woocommerceCatalogs = await prisma.scrapeSession.findMany({
+      const woocommerceCatalogs = await prisma.catalog.findMany({
         where: {
           userId: user.id,
           platform: 'woocommerce',
@@ -92,7 +92,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Optionally archive WooCommerce catalogs
-    await prisma.scrapeSession.updateMany({
+    await prisma.catalog.updateMany({
       where: {
         userId: user.id,
         platform: 'woocommerce',

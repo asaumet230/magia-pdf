@@ -7,24 +7,24 @@ import { getCurrentUserId } from '@/lib/auth/middleware';
 
 const repository = new ProductRepository();
 
-// Obtener todas las sesiones de scraping del usuario actual
-export async function getSessions(page: number = 1) {
+// Obtener todos los catálogos del usuario actual
+export async function getCatalogs(page: number = 1) {
   try {
     const userId = await getCurrentUserId();
-    return await repository.getAllSessions(page, 10, userId);
+    return await repository.getAllCatalogs(page, 10, userId);
   } catch (error) {
-    console.error('[DB] Error fetching sessions:', error);
-    return { sessions: [], total: 0, page, totalPages: 0 };
+    console.error('[DB] Error fetching catalogs:', error);
+    return { catalogs: [], total: 0, page, totalPages: 0 };
   }
 }
 
-// Obtener productos de una sesión específica (verificando que pertenezca al usuario)
-export async function getProductsBySession(sessionId: string, page: number = 1) {
+// Obtener productos de un catálogo específico (verificando que pertenezca al usuario)
+export async function getProductsByCatalog(catalogId: string, page: number = 1) {
   try {
     const userId = await getCurrentUserId();
-    return await repository.getProductsBySession(sessionId, page, 20, userId);
+    return await repository.getProductsByCatalog(catalogId, page, 20, userId);
   } catch (error) {
-    console.error('[DB] Error fetching products by session:', error);
+    console.error('[DB] Error fetching products by catalog:', error);
     return { products: [], total: 0, page, totalPages: 0 };
   }
 }
@@ -48,21 +48,21 @@ export async function getStats() {
   } catch (error) {
     console.error('[DB] Error fetching stats:', error);
     return {
-      totalSessions: 0,
+      totalCatalogs: 0,
       totalProducts: 0,
       byPlatform: {},
     };
   }
 }
 
-// Eliminar una sesión (verificando que pertenezca al usuario)
-export async function deleteSession(sessionId: string) {
+// Eliminar un catálogo (verificando que pertenezca al usuario)
+export async function deleteCatalog(catalogId: string) {
   try {
     const userId = await getCurrentUserId();
-    await repository.deleteSession(sessionId, userId);
+    await repository.deleteCatalog(catalogId, userId);
     return { success: true };
   } catch (error) {
-    console.error('[DB] Error deleting session:', error);
-    return { success: false, error: 'Failed to delete session' };
+    console.error('[DB] Error deleting catalog:', error);
+    return { success: false, error: 'Failed to delete catalog' };
   }
 }

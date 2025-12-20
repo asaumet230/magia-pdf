@@ -1,16 +1,18 @@
 import { prisma } from '../database/prisma-client';
-import { Product as PrismaProduct, ScrapeSession, Prisma } from '@prisma/client';
-import { Product, ScrapeResult, PlatformType } from '@/interfaces/product';
+import { Product as PrismaProduct, Catalog, Prisma } from '@prisma/client';
+import { Product, PlatformType } from '@/interfaces/product';
 
 // Repository Pattern: Abstrae la lógica de acceso a datos
 // Single Responsibility: Solo maneja operaciones de base de datos
 
-export interface CreateSessionData {
+export interface CreateCatalogData {
   url: string;
   platform: PlatformType;
   totalFound: number;
   status: 'success' | 'error';
   errorMessage?: string;
+  catalogName?: string;
+  catalogSlug?: string;
 }
 
 export interface CreateProductData {
@@ -52,28 +54,43 @@ export interface CreateProductData {
 }
 
 export class ProductRepository {
-  // Crear una sesión de scraping
-  async createSession(data: CreateSessionData, userId: string): Promise<ScrapeSession> {
-    return prisma.scrapeSession.create({
-      data: {
-        url: data.url,
-        platform: data.platform,
-        totalFound: data.totalFound,
-        status: data.status,
-        errorMessage: data.errorMessage,
-        user: {
-          connect: { id: userId },
+  // Crear un catálogo de scraping
+  async createCatalog(data: CreateCatalogData, userId: string): Promise<Catalog> {
+    return prisma.$transaction(async (tx) => {
+      const catalog = await tx.catalog.create({
+        data: {
+          url: data.url,
+          platform: data.platform,
+          totalFound: data.totalFound,
+          status: data.status,
+          errorMessage: data.errorMessage,
+          catalogName: data.catalogName,
+          catalogSlug: data.catalogSlug,
+          user: {
+            connect: { id: userId },
+          },
         },
-      },
+      });
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          catalogs: {
+            push: catalog.id,
+          },
+        },
+      });
+
+      return catalog;
     });
   }
 
-  // Guardar múltiples productos de una sesión
-  async saveProducts(sessionId: string, products: CreateProductData[]): Promise<number> {
+  // Guardar múltiples productos de un catálogo
+  async saveProducts(catalogId: string, products: CreateProductData[]): Promise<number> {
     const result = await prisma.product.createMany({
       data: products.map((product) => ({
         ...product,
-        scrapeSessionId: sessionId,
+        catalogId,
       })),
       skipDuplicates: true,
     });
@@ -81,13 +98,13 @@ export class ProductRepository {
     return result.count;
   }
 
-  // Obtener todas las sesiones de scraping (con paginación)
-  async getAllSessions(page: number = 1, limit: number = 10, userId?: string) {
+  // Obtener todos los catálogos (con paginación)
+  async getAllCatalogs(page: number = 1, limit: number = 10, userId?: string) {
     const skip = (page - 1) * limit;
-    const where: Prisma.ScrapeSessionWhereInput = userId ? { userId } : {};
+    const where: Prisma.CatalogWhereInput = userId ? { userId } : {};
 
-    const [sessions, total] = await Promise.all([
-      prisma.scrapeSession.findMany({
+    const [catalogs, total] = await Promise.all([
+      prisma.catalog.findMany({
         where,
         take: limit,
         skip,
@@ -98,29 +115,29 @@ export class ProductRepository {
           },
         },
       }),
-      prisma.scrapeSession.count({ where }),
+      prisma.catalog.count({ where }),
     ]);
 
     return {
-      sessions,
+      catalogs,
       total,
       page,
       totalPages: Math.ceil(total / limit),
     };
   }
 
-  // Obtener productos de una sesión específica (verificando pertenencia al usuario)
-  async getProductsBySession(sessionId: string, page: number = 1, limit: number = 20, userId?: string) {
+  // Obtener productos de un catálogo específico (verificando pertenencia al usuario)
+  async getProductsByCatalog(catalogId: string, page: number = 1, limit: number = 20, userId?: string) {
     const skip = (page - 1) * limit;
 
-    // Si hay userId, verificar que la sesión pertenece al usuario
-    let where: Prisma.ProductWhereInput = { scrapeSessionId: sessionId };
+    // Si hay userId, verificar que el catálogo pertenece al usuario
+    let where: Prisma.ProductWhereInput = { catalogId };
 
     if (userId) {
-      // Filtrar por productos cuya sesión pertenezca al usuario
+      // Filtrar por productos cuyo catálogo pertenezca al usuario
       where = {
-        scrapeSessionId: sessionId,
-        scrapeSession: {
+        catalogId,
+        catalog: {
           userId,
         },
       };
@@ -145,30 +162,6 @@ export class ProductRepository {
   }
 
   // Buscar productos por plataforma
-  async getProductsByPlatform(platform: PlatformType, page: number = 1, limit: number = 20) {
-    const skip = (page - 1) * limit;
-
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where: { platform },
-        take: limit,
-        skip,
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.product.count({
-        where: { platform },
-      }),
-    ]);
-
-    return {
-      products,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-    };
-  }
-
-  // Buscar productos por título (solo del usuario)
   async searchProducts(query: string, page: number = 1, limit: number = 20, userId?: string) {
     const skip = (page - 1) * limit;
 
@@ -179,7 +172,7 @@ export class ProductRepository {
     if (userId) {
       where = {
         title: { contains: query, mode: 'insensitive' },
-        scrapeSession: {
+        catalog: {
           userId,
         },
       };
@@ -205,13 +198,13 @@ export class ProductRepository {
 
   // Obtener estadísticas generales (del usuario)
   async getStats(userId?: string) {
-    const sessionWhere: Prisma.ScrapeSessionWhereInput = userId ? { userId } : {};
+    const catalogWhere: Prisma.CatalogWhereInput = userId ? { userId } : {};
     const productWhere: Prisma.ProductWhereInput = userId
-      ? { scrapeSession: { userId } }
+      ? { catalog: { userId } }
       : {};
 
-    const [totalSessions, totalProducts, platformCounts] = await Promise.all([
-      prisma.scrapeSession.count({ where: sessionWhere }),
+    const [totalCatalogs, totalProducts, platformCounts] = await Promise.all([
+      prisma.catalog.count({ where: catalogWhere }),
       prisma.product.count({ where: productWhere }),
       prisma.product.groupBy({
         by: ['platform'],
@@ -223,7 +216,7 @@ export class ProductRepository {
     ]);
 
     return {
-      totalSessions,
+      totalCatalogs,
       totalProducts,
       byPlatform: platformCounts.reduce((acc, curr) => {
         acc[curr.platform] = curr._count._all;
@@ -232,12 +225,12 @@ export class ProductRepository {
     };
   }
 
-  // Eliminar una sesión y todos sus productos (cascade)
-  async deleteSession(sessionId: string, userId?: string): Promise<void> {
-    const where: Prisma.ScrapeSessionWhereUniqueInput = userId
-      ? { id: sessionId, userId }
-      : { id: sessionId };
+  // Eliminar un catálogo y todos sus productos (cascade)
+  async deleteCatalog(catalogId: string, userId?: string): Promise<void> {
+    const where: Prisma.CatalogWhereUniqueInput = userId
+      ? { id: catalogId, userId }
+      : { id: catalogId };
 
-    await prisma.scrapeSession.delete({ where });
+    await prisma.catalog.delete({ where });
   }
 }

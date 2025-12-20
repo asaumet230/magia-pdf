@@ -27,8 +27,7 @@ export default function CatalogPage() {
   };
 
   const generatePDF = async () => {
-    // Validación: máximo 50 productos... YA NO ES NECESARIA con Async Jobs
-    // Pero podríamos mantener un aviso si son muchísimos.
+
 
     setGenerating(true);
 

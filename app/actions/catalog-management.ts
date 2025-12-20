@@ -28,7 +28,7 @@ export async function getAllCatalogs(options?: {
   try {
     const userId = await getCurrentUserId();
 
-    const scrapeSessions = await prisma.scrapeSession.findMany({
+    const catalogs = await prisma.catalog.findMany({
       where: {
         userId,
         ...(options?.includeArchived ? {} : { isActive: true }),
@@ -46,24 +46,24 @@ export async function getAllCatalogs(options?: {
       },
     });
 
-    return scrapeSessions.map((session) => ({
-      id: session.id,
-      catalogName: session.catalogName,
-      platform: session.platform as 'shopify' | 'woocommerce' | 'csv',
-      url: session.url,
+    return catalogs.map((catalog) => ({
+      id: catalog.id,
+      catalogName: catalog.catalogName,
+      platform: catalog.platform as 'shopify' | 'woocommerce' | 'csv',
+      url: catalog.url,
       status:
-        session.status === 'success'
-          ? session.platform === 'csv'
+        catalog.status === 'success'
+          ? catalog.platform === 'csv'
             ? 'active'
             : 'connected'
           : 'error',
-      totalProducts: session.totalFound,
-      totalImages: session.totalImages,
-      totalCategories: session.totalCategories,
-      totalValue: session.totalValue,
-      lastSync: session.lastSyncAt,
-      isActive: session.isActive,
-      createdAt: session.createdAt,
+      totalProducts: catalog.totalFound,
+      totalImages: catalog.totalImages,
+      totalCategories: catalog.totalCategories,
+      totalValue: catalog.totalValue,
+      lastSync: catalog.lastSyncAt,
+      isActive: catalog.isActive,
+      createdAt: catalog.createdAt,
     }));
   } catch (error) {
     console.error('[Catalogs] Error fetching all catalogs:', error);
@@ -80,33 +80,33 @@ export async function getCatalogById(
   try {
     const userId = await getCurrentUserId();
 
-    const session = await prisma.scrapeSession.findFirst({
+    const catalog = await prisma.catalog.findFirst({
       where: {
         id: catalogId,
         userId,
       },
     });
 
-    if (!session) return null;
+    if (!catalog) return null;
 
     return {
-      id: session.id,
-      catalogName: session.catalogName,
-      platform: session.platform as 'shopify' | 'woocommerce' | 'csv',
-      url: session.url,
+      id: catalog.id,
+      catalogName: catalog.catalogName,
+      platform: catalog.platform as 'shopify' | 'woocommerce' | 'csv',
+      url: catalog.url,
       status:
-        session.status === 'success'
-          ? session.platform === 'csv'
+        catalog.status === 'success'
+          ? catalog.platform === 'csv'
             ? 'active'
             : 'connected'
           : 'error',
-      totalProducts: session.totalFound,
-      totalImages: session.totalImages,
-      totalCategories: session.totalCategories,
-      totalValue: session.totalValue,
-      lastSync: session.lastSyncAt,
-      isActive: session.isActive,
-      createdAt: session.createdAt,
+      totalProducts: catalog.totalFound,
+      totalImages: catalog.totalImages,
+      totalCategories: catalog.totalCategories,
+      totalValue: catalog.totalValue,
+      lastSync: catalog.lastSyncAt,
+      isActive: catalog.isActive,
+      createdAt: catalog.createdAt,
     };
   } catch (error) {
     console.error('[Catalogs] Error fetching catalog:', error);
@@ -125,19 +125,19 @@ export async function updateCatalogName(
     const userId = await getCurrentUserId();
 
     // Verify ownership
-    const session = await prisma.scrapeSession.findFirst({
+    const catalog = await prisma.catalog.findFirst({
       where: {
         id: catalogId,
         userId,
       },
     });
 
-    if (!session) {
+    if (!catalog) {
       return { success: false, error: 'Catálogo no encontrado' };
     }
 
     // Update name
-    await prisma.scrapeSession.update({
+    await prisma.catalog.update({
       where: { id: catalogId },
       data: { catalogName: newName },
     });
@@ -158,20 +158,20 @@ export async function toggleCatalogActive(
   try {
     const userId = await getCurrentUserId();
 
-    const session = await prisma.scrapeSession.findFirst({
+    const catalog = await prisma.catalog.findFirst({
       where: {
         id: catalogId,
         userId,
       },
     });
 
-    if (!session) {
+    if (!catalog) {
       return { success: false, error: 'Catálogo no encontrado' };
     }
 
-    await prisma.scrapeSession.update({
+    await prisma.catalog.update({
       where: { id: catalogId },
-      data: { isActive: !session.isActive },
+      data: { isActive: !catalog.isActive },
     });
 
     return { success: true };
@@ -191,19 +191,19 @@ export async function deleteCatalog(
     const userId = await getCurrentUserId();
 
     // Verify ownership
-    const session = await prisma.scrapeSession.findFirst({
+    const catalog = await prisma.catalog.findFirst({
       where: {
         id: catalogId,
         userId,
       },
     });
 
-    if (!session) {
+    if (!catalog) {
       return { success: false, error: 'Catálogo no encontrado' };
     }
 
     // Delete catalog (cascade will delete products)
-    await prisma.scrapeSession.delete({
+    await prisma.catalog.delete({
       where: { id: catalogId },
     });
 
@@ -222,7 +222,7 @@ export async function getProductsByCatalogId(catalogId: string) {
     const userId = await getCurrentUserId();
 
     // Verify ownership
-    const session = await prisma.scrapeSession.findFirst({
+    const catalog = await prisma.catalog.findFirst({
       where: {
         id: catalogId,
         userId,
@@ -255,17 +255,17 @@ export async function getProductsByCatalogId(catalogId: string) {
       },
     });
 
-    if (!session) return null;
+    if (!catalog) return null;
 
     return {
-      catalogId: session.id,
-      catalogName: session.catalogName,
-      platform: session.platform,
-      products: session.products,
-      storeName: session.user.name || 'Mi Tienda',
-      userEmail: session.user.email,
-      userName: session.user.name,
-      totalProducts: session.products.length,
+      catalogId: catalog.id,
+      catalogName: catalog.catalogName,
+      platform: catalog.platform,
+      products: catalog.products,
+      storeName: catalog.user.name || 'Mi Tienda',
+      userEmail: catalog.user.email,
+      userName: catalog.user.name,
+      totalProducts: catalog.products.length,
     };
   } catch (error) {
     console.error('[Catalogs] Error fetching products by catalog:', error);
@@ -282,19 +282,19 @@ export async function syncCatalog(
   try {
     const userId = await getCurrentUserId();
 
-    const session = await prisma.scrapeSession.findFirst({
+    const catalog = await prisma.catalog.findFirst({
       where: {
         id: catalogId,
         userId,
       },
     });
 
-    if (!session) {
+    if (!catalog) {
       return { success: false, error: 'Catálogo no encontrado' };
     }
 
     // Can only sync Shopify/WooCommerce, not CSV
-    if (session.platform === 'csv') {
+    if (catalog.platform === 'csv') {
       return {
         success: false,
         error: 'No se puede sincronizar un catálogo CSV',
@@ -304,14 +304,14 @@ export async function syncCatalog(
     // Import scraper and re-run
     const { scrapeProducts } = await import('@/app/actions/scrape-products');
 
-    // This will create a NEW session, we might want to modify scrapeProducts
-    // to accept a sessionId parameter to update existing session
+    // This will create a NEW catalog, we might want to modify scrapeProducts
+    // to accept a catalogId parameter to update existing catalog
     // For now, just trigger a new scrape
-    const result = await scrapeProducts(session.url);
+    const result = await scrapeProducts(catalog.url);
 
     if (result.success) {
       // Update lastSyncAt
-      await prisma.scrapeSession.update({
+      await prisma.catalog.update({
         where: { id: catalogId },
         data: { lastSyncAt: new Date() },
       });

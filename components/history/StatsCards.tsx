@@ -30,8 +30,8 @@ export function StatsCards({ stats, loading }: StatsCardsProps) {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       <StatCard
         icon={<Database className="w-8 h-8 text-sky-700" />}
-        title="Sesiones"
-        value={stats?.totalSessions || 0}
+        title="Catálogos"
+        value={stats?.totalCatalogs || 0}
         bgColor="from-sky-100 via-white to-white"
       />
       <StatCard

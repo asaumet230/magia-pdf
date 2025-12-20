@@ -3,35 +3,35 @@
 import { useState, useEffect } from 'react';
 import { ExternalLink, Trash2, Calendar, Package } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
-import { getSessions, deleteSession } from '@/app/actions/database-actions';
+import { getCatalogs, deleteCatalog } from '@/app/actions/database-actions';
 import { Pagination } from '@/components/shared';
 
-export function SessionsList() {
-  const [sessions, setSessions] = useState<any[]>([]);
+export function CatalogsList() {
+  const [catalogs, setCatalogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
-    loadSessions(currentPage);
+    loadCatalogs(currentPage);
   }, [currentPage]);
 
-  const loadSessions = async (page: number) => {
+  const loadCatalogs = async (page: number) => {
     setLoading(true);
-    const data = await getSessions(page);
-    setSessions(data.sessions);
+    const data = await getCatalogs(page);
+    setCatalogs(data.catalogs);
     setTotalPages(data.totalPages);
     setLoading(false);
   };
 
-  const handleDelete = async (sessionId: string) => {
-    if (!confirm('¿Estás seguro de eliminar esta sesión y todos sus productos?')) {
+  const handleDelete = async (catalogId: string) => {
+    if (!confirm('¿Estás seguro de eliminar este catálogo y todos sus productos?')) {
       return;
     }
 
-    const result = await deleteSession(sessionId);
+    const result = await deleteCatalog(catalogId);
     if (result.success) {
-      loadSessions(currentPage);
+      loadCatalogs(currentPage);
     }
   };
 
@@ -39,14 +39,14 @@ export function SessionsList() {
     return <LoadingSkeleton />;
   }
 
-  if (sessions.length === 0) {
+  if (catalogs.length === 0) {
     return <EmptyState />;
   }
 
   return (
     <div className="space-y-4">
-      {sessions.map((session) => (
-        <SessionCard key={session.id} session={session} onDelete={handleDelete} />
+      {catalogs.map((catalog) => (
+        <CatalogCard key={catalog.id} catalog={catalog} onDelete={handleDelete} />
       ))}
 
       <Pagination
@@ -58,55 +58,55 @@ export function SessionsList() {
   );
 }
 
-function SessionCard({ session, onDelete }: any) {
+function CatalogCard({ catalog, onDelete }: any) {
   return (
     <div className="border border-slate-200 rounded-2xl p-5 hover:shadow-[0_12px_50px_rgba(59,130,246,0.08)] transition-shadow bg-white/95">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
             <a
-              href={session.url}
+              href={catalog.url}
               target="_blank"
               rel="noopener noreferrer"
               className="text-lg font-semibold text-slate-900 hover:underline flex items-center gap-1"
             >
-              {session.url}
+              {catalog.url}
               <ExternalLink size={14} />
             </a>
           </div>
 
           <div className="flex flex-wrap gap-2 mb-2">
             <Badge variant="outline" className="capitalize border-slate-200 text-slate-700">
-              {session.platform}
+              {catalog.platform}
             </Badge>
             <Badge
-              variant={session.status === 'success' ? 'default' : 'destructive'}
-              className={session.status === 'success' ? 'bg-emerald-100 text-emerald-800' : ''}
+              variant={catalog.status === 'success' ? 'default' : 'destructive'}
+              className={catalog.status === 'success' ? 'bg-emerald-100 text-emerald-800' : ''}
             >
-              {session.status}
+              {catalog.status}
             </Badge>
           </div>
 
           <div className="flex flex-wrap gap-4 text-sm text-slate-600">
             <div className="flex items-center gap-1">
               <Package size={14} />
-              {session.totalFound} productos
+              {catalog.totalFound} productos
             </div>
             <div className="flex items-center gap-1">
               <Calendar size={14} />
-              {new Date(session.createdAt).toLocaleString('es-ES')}
+              {new Date(catalog.createdAt).toLocaleString('es-ES')}
             </div>
           </div>
 
-          {session.errorMessage && (
-            <p className="text-sm text-rose-600 mt-2">{session.errorMessage}</p>
+          {catalog.errorMessage && (
+            <p className="text-sm text-rose-600 mt-2">{catalog.errorMessage}</p>
           )}
         </div>
 
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => onDelete(session.id)}
+          onClick={() => onDelete(catalog.id)}
           className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
         >
           <Trash2 size={16} />
@@ -135,10 +135,10 @@ function EmptyState() {
     <div className="text-center py-12">
       <Package className="w-16 h-16 mx-auto text-slate-300 mb-4" />
       <h3 className="text-lg font-semibold text-slate-800 mb-2">
-        No hay sesiones guardadas
+        No hay catálogos guardados
       </h3>
       <p className="text-slate-600">
-        Scrapea una tienda para ver el historial aquí
+        Scrapea una tienda para ver tus catálogos aquí
       </p>
     </div>
   );

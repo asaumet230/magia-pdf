@@ -10,24 +10,29 @@ export class ProductPersistenceService {
   // Guardar resultado completo de scraping en la base de datos
   async saveScrapeResult(url: string, result: ScrapeResult, userId: string): Promise<string> {
     try {
-      // 1. Crear sesión de scraping con userId
-      const session = await this.repository.createSession({
+      const catalogName = this.buildCatalogName(url, result.platform);
+      const catalogSlug = this.buildCatalogSlug(catalogName);
+
+      // 1. Crear catálogo de scraping con userId
+      const catalog = await this.repository.createCatalog({
         url,
         platform: result.platform || 'unknown',
         totalFound: result.totalFound,
         status: result.success ? 'success' : 'error',
         errorMessage: result.error,
+        catalogName,
+        catalogSlug,
       }, userId);
 
       // 2. Si fue exitoso y hay productos, guardarlos
       if (result.success && result.products.length > 0) {
         const productsData = this.transformProducts(result.products);
-        const savedCount = await this.repository.saveProducts(session.id, productsData);
+        const savedCount = await this.repository.saveProducts(catalog.id, productsData);
 
-        console.log(`[DB] Saved ${savedCount} products from session ${session.id}`);
+        console.log(`[DB] Saved ${savedCount} products from catalog ${catalog.id}`);
       }
 
-      return session.id;
+      return catalog.id;
     } catch (error) {
       console.error('[DB] Error saving scrape result:', error);
       throw new Error('Failed to save scrape result to database');
@@ -82,5 +87,27 @@ export class ProductPersistenceService {
     }
     // Asumimos WooCommerce si no es Shopify (podría mejorarse)
     return 'woocommerce';
+  }
+
+  private buildCatalogName(url: string, platform?: string): string {
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const host = this.getHostName(url);
+    const platformLabel = platform && platform !== 'unknown' ? platform : 'tienda';
+    return `Catalogo ${platformLabel} ${host} ${dateStamp}`.trim();
+  }
+
+  private buildCatalogSlug(name: string): string {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  private getHostName(url: string): string {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return 'tienda';
+    }
   }
 }

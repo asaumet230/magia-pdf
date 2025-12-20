@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
     const totalCategories = categoriesSet.size;
 
     // Step 4: Check if we should update existing session or create new one
-    const existingSessions = await prisma.scrapeSession.findMany({
+    const existingSessions = await prisma.catalog.findMany({
       where: {
         userId: user.id,
         platform: 'woocommerce',
@@ -140,11 +140,11 @@ export async function POST(request: NextRequest) {
 
       // Delete old products
       await prisma.product.deleteMany({
-        where: { scrapeSessionId: sessionId },
+        where: { catalogId: sessionId },
       });
 
       // Update session stats
-      await prisma.scrapeSession.update({
+      await prisma.catalog.update({
         where: { id: sessionId },
         data: {
           totalFound: scrapeResult.totalFound,
@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
       console.log('[WooCommerce Sync] Creating new session');
 
       const repository = new ProductRepository();
-      const session = await repository.createSession(
+      const session = await repository.createCatalog(
         {
           url: normalizedUrl,
           platform: 'woocommerce',
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
       sessionId = session.id;
 
       // Update with calculated stats
-      await prisma.scrapeSession.update({
+      await prisma.catalog.update({
         where: { id: sessionId },
         data: {
           totalImages,

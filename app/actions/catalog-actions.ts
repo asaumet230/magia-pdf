@@ -43,10 +43,10 @@ export async function getProductsForUser(userId: string): Promise<CatalogData | 
             return null;
         }
 
-        // Get all products from user's scraping sessions
+        // Get all products from user's catalogs
         const products = await prisma.product.findMany({
             where: {
-                scrapeSession: {
+                catalog: {
                     userId,
                 },
             },

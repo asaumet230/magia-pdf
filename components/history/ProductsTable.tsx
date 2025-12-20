@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { ExternalLink, ImageOff, Search, X } from 'lucide-react';
 import { Badge, Button, Input } from '@/components/ui';
-import { searchProducts, getSessions, getProductsBySession } from '@/app/actions/database-actions';
+import { searchProducts, getCatalogs, getProductsByCatalog } from '@/app/actions/database-actions';
 import { Pagination } from '@/components/shared';
 import { ProductDetails } from './ProductDetails';
 
@@ -27,11 +27,11 @@ export function ProductsTable() {
       setProducts(data.products);
       setTotalPages(data.totalPages);
     } else {
-      // Si no hay búsqueda, cargamos productos de la última sesión
-      const sessionsData = await getSessions(1);
-      if (sessionsData.sessions.length > 0) {
-        const latestSession = sessionsData.sessions[0];
-        const data = await getProductsBySession(latestSession.id, page);
+      // Si no hay búsqueda, cargamos productos del último catálogo
+      const catalogsData = await getCatalogs(1);
+      if (catalogsData.catalogs.length > 0) {
+        const latestCatalog = catalogsData.catalogs[0];
+        const data = await getProductsByCatalog(latestCatalog.id, page);
         setProducts(data.products);
         setTotalPages(data.totalPages);
       } else {
