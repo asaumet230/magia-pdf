@@ -20,7 +20,7 @@ import {
 
 import { Button } from '@/components/ui';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared';
-import { HeroSection, HomeHeader, RecentCatalogsSection, SuccessHeader } from '@/components/home';
+import { HomeHeader, RecentCatalogsSection, SuccessHeader } from '@/components/home';
 import { ProductGrid } from '@/components/products';
 import { SourceSelector } from '@/components/catalog';
 
@@ -123,15 +123,11 @@ export default function Home() {
         <HomeHeader
           onNavigate={(path) => router.push(path)}
           onLogout={logout}
-          hasCatalogs={recentCatalogs.length > 0}
         />
 
         {/* Main Content */}
         {viewState === 'idle' && (
           <>
-            {/* Hero Section */}
-            <HeroSection isFirstVisit={isFirstVisit} />
-
             {/* Source Selector */}
             <div className="bg-white/95 rounded-3xl shadow-lg p-8 md:p-12 border border-slate-200 mb-8">
               <SourceSelector
@@ -146,8 +142,7 @@ export default function Home() {
               <div className="mt-8 pt-8 border-t border-slate-200">
                 <div className="flex items-center justify-between">
                   <p className="text-sm text-slate-600">
-                    💡 <strong>¿Primera vez?</strong> Configura tus credenciales para
-                    scraping más rápido y confiable.
+                    💡 <strong>¿Primera vez?</strong> configura tus credenciales para extraer tus productos de forma más rápida, segura y confiable.
                   </p>
                 </div>
               </div>
