@@ -1,19 +1,27 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
   ShoppingBag,
   CheckCircle,
   AlertCircle,
-  Youtube,
   ExternalLink,
   Key,
   Store,
   Loader2,
+  Youtube,
 } from 'lucide-react';
-import { Button, Badge } from '@/components/ui';
+import { Badge, Button, Input } from '@/components/ui';
+import {
+  ConfigurationCard,
+  ConfigurationLayout,
+  ConfigurationLoading,
+  ConfigurationSteps,
+  ConfigurationVideo,
+} from '@/components/shared';
+import { syncCatalog } from '@/app/actions/sync-catalog';
 
 interface WooCommerceCredentials {
   storeUrl: string;
@@ -23,6 +31,8 @@ interface WooCommerceCredentials {
   totalProducts?: number;
   lastSync?: string;
 }
+
+const WOOCOMMERCE_VIDEO_URL = '';
 
 export default function WooCommerceConfigPage() {
   const router = useRouter();
@@ -73,28 +83,30 @@ export default function WooCommerceConfigPage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/credentials/woocommerce/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const result = await syncCatalog({
+        url: credentials.storeUrl,
+        woocommerceCredentials: {
           storeUrl: credentials.storeUrl,
           consumerKey: credentials.consumerKey,
           consumerSecret: credentials.consumerSecret,
-        }),
+        },
       });
 
-      const data = await response.json();
+      if (result.success) {
+        if (result.catalogId) {
+          router.push(`/catalog/${result.catalogId}`);
+          return;
+        }
 
-      if (data.success) {
         setCredentials({
           ...credentials,
           isConnected: true,
-          totalProducts: data.totalProducts,
+          totalProducts: result.totalFound,
           lastSync: new Date().toISOString(),
         });
-        alert('¡WooCommerce sincronizado exitosamente!');
+        setError('No se pudo generar el catalogo automaticamente.');
       } else {
-        setError(data.error || 'Error al sincronizar');
+        setError(result.error || 'Error al sincronizar');
       }
     } catch (err) {
       console.error('Error syncing:', err);
@@ -131,48 +143,49 @@ export default function WooCommerceConfigPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="animate-spin mx-auto mb-4 text-sky-600" size={48} />
-          <p className="text-slate-600">Cargando configuración...</p>
-        </div>
-      </div>
+      <ConfigurationLoading
+        message="Cargando configuración..."
+        icon={<Loader2 className="animate-spin text-sky-600" size={48} />}
+      />
+    );
+  }
+
+  if (isSyncing) {
+    return (
+      <ConfigurationLoading
+        title="Sincronizando productos"
+        message="Estamos conectando tu tienda WooCommerce y descargando tu catalogo."
+        description="Esto puede tardar unos minutos dependiendo del numero de productos."
+        steps={[
+          'Validando credenciales y acceso.',
+          'Importando productos e imagenes.',
+          'Preparando tu catalogo final.',
+        ]}
+        icon={<Loader2 className="animate-spin text-sky-600" size={48} />}
+      />
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Header */}
-        <div className="mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => router.push('/')}
-            className="mb-4"
-          >
-            <ArrowLeft className="mr-2" size={16} />
-            Volver al Home
-          </Button>
-
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
-              <ShoppingBag className="text-purple-600" size={24} />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">
-                Configuración WooCommerce
-              </h1>
-              <p className="text-slate-600">
-                Conecta tu tienda WooCommerce para sincronizar productos
-              </p>
-            </div>
-          </div>
-        </div>
-
+    <ConfigurationLayout
+      badgeLabel="WooCommerce"
+      badgeIcon={
+        <Image
+          src="/images/Woocommerce.webp"
+          alt="WooCommerce"
+          width={18}
+          height={18}
+          className="rounded-sm"
+        />
+      }
+      title="Conecta tu tienda WooCommerce"
+      description="Conecta tu tienda WooCommerce para sincronizar productos con rapidez."
+      backLabel="Volver al inicio"
+      onBack={() => router.push('/')}
+    >
         {/* Connected State */}
         {credentials.isConnected ? (
           <div className="space-y-6">
-            {/* Disconnect Button */}
             <div className="flex justify-end">
               <Button
                 variant="outline"
@@ -183,8 +196,7 @@ export default function WooCommerceConfigPage() {
               </Button>
             </div>
 
-            {/* Connected Card */}
-            <div className="bg-white rounded-2xl border-2 border-emerald-200 p-6">
+            <ConfigurationCard className="border-emerald-200">
               <div className="flex items-start gap-4">
                 <div className="w-16 h-16 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
                   <CheckCircle className="text-emerald-600" size={32} />
@@ -237,7 +249,11 @@ export default function WooCommerceConfigPage() {
                     </div>
                   </div>
 
-                  <Button onClick={handleSync} disabled={isSyncing} className="w-full">
+                  <Button
+                    onClick={handleSync}
+                    disabled={isSyncing}
+                    className="w-full bg-slate-900 text-white hover:bg-slate-800 font-bold"
+                  >
                     {isSyncing ? (
                       <>
                         <Loader2 className="mr-2 animate-spin" size={16} />
@@ -252,14 +268,21 @@ export default function WooCommerceConfigPage() {
                   </Button>
                 </div>
               </div>
-            </div>
+            </ConfigurationCard>
+
+            <ConfigurationVideo
+              title="Video explicatorio"
+              icon={<Youtube size={20} className="text-red-600" />}
+              description="Te guiamos paso a paso para conectar tu tienda WooCommerce."
+              helperText="Tutorial corto para completar la integracion."
+              videoUrl={WOOCOMMERCE_VIDEO_URL}
+              videoTitle="Tutorial de conexion WooCommerce"
+            />
           </div>
         ) : (
-          /* Not Connected State */
           <div className="space-y-6">
-            {/* Credentials Form */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h2 className="text-xl font-semibold text-slate-900 mb-4">
+            <ConfigurationCard>
+              <h2 className="text-2xl font-bold text-slate-900 mb-6">
                 Credenciales de WooCommerce
               </h2>
 
@@ -270,59 +293,65 @@ export default function WooCommerceConfigPage() {
                 </div>
               )}
 
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-slate-800 mb-2">
                     URL de la tienda
                   </label>
-                  <input
+                  <Input
                     type="url"
                     placeholder="https://mitienda.com"
                     value={credentials.storeUrl}
                     onChange={(e) =>
                       setCredentials({ ...credentials, storeUrl: e.target.value })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="h-12 text-base bg-white border-slate-300 shadow-sm focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
                   />
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-sm text-slate-600 mt-2">
                     La URL completa de tu tienda WooCommerce
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-slate-800 mb-2">
                     Consumer Key
                   </label>
-                  <input
+                  <Input
                     type="text"
                     placeholder="ck_xxxxxxxxxxxxxxxx"
                     value={credentials.consumerKey}
                     onChange={(e) =>
                       setCredentials({ ...credentials, consumerKey: e.target.value })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="h-12 text-base bg-white border-slate-300 shadow-sm focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
                   />
+                  <p className="text-sm text-slate-600 mt-2">
+                    Empieza con <strong>ck_</strong> y se muestra una sola vez.
+                  </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                  <label className="block text-sm font-semibold text-slate-800 mb-2">
                     Consumer Secret
                   </label>
-                  <input
+                  <Input
                     type="password"
                     placeholder="cs_xxxxxxxxxxxxxxxx"
                     value={credentials.consumerSecret}
                     onChange={(e) =>
                       setCredentials({ ...credentials, consumerSecret: e.target.value })
                     }
-                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="h-12 text-base bg-white border-slate-300 shadow-sm focus-visible:border-sky-500 focus-visible:ring-sky-500/30"
                   />
+                  <p className="text-sm text-slate-600 mt-2">
+                    Empieza con <strong>cs_</strong>. Guardalo porque solo aparece al crear la clave.
+                  </p>
                 </div>
 
                 <Button
                   onClick={handleSync}
                   disabled={isSyncing}
-                  className="w-full"
+                  className="w-full bg-slate-900 text-white hover:bg-slate-800 font-bold"
                   size="lg"
                 >
                   {isSyncing ? (
@@ -338,118 +367,82 @@ export default function WooCommerceConfigPage() {
                   )}
                 </Button>
               </div>
-            </div>
+            </ConfigurationCard>
 
-            {/* Instructions */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h2 className="text-xl font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                <Key size={20} />
-                Cómo obtener las credenciales de WooCommerce
-              </h2>
-
-              <div className="space-y-4 text-slate-700">
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center shrink-0 font-semibold text-sky-700">
-                    1
-                  </div>
-                  <div>
-                    <p className="font-medium mb-1">Accede a tu panel de WordPress</p>
-                    <p className="text-sm text-slate-600">
-                      Ingresa a tu tienda WooCommerce con tu usuario administrador
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center shrink-0 font-semibold text-sky-700">
-                    2
-                  </div>
-                  <div>
-                    <p className="font-medium mb-1">Ve a WooCommerce → Ajustes</p>
-                    <p className="text-sm text-slate-600">
-                      En el menú lateral, busca la sección de WooCommerce y haz clic en "Ajustes"
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center shrink-0 font-semibold text-sky-700">
-                    3
-                  </div>
-                  <div>
-                    <p className="font-medium mb-1">Abre la pestaña "Avanzado"</p>
-                    <p className="text-sm text-slate-600">
-                      Haz clic en la pestaña "Avanzado" y luego en "REST API"
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center shrink-0 font-semibold text-sky-700">
-                    4
-                  </div>
-                  <div>
-                    <p className="font-medium mb-1">Crea una nueva API Key</p>
-                    <p className="text-sm text-slate-600 mb-2">
-                      Haz clic en "Añadir clave" y completa los siguientes datos:
-                    </p>
-                    <ul className="text-sm text-slate-600 space-y-1 ml-4">
-                      <li>• <strong>Descripción:</strong> "Magia PDF" o el nombre que prefieras</li>
-                      <li>• <strong>Usuario:</strong> Selecciona tu usuario administrador</li>
-                      <li>• <strong>Permisos:</strong> Selecciona "Lectura" (Read)</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center shrink-0 font-semibold text-sky-700">
-                    5
-                  </div>
-                  <div>
-                    <p className="font-medium mb-1">Copia tus credenciales</p>
-                    <p className="text-sm text-slate-600">
+            <ConfigurationSteps
+              title="Como obtener las credenciales de WooCommerce"
+              icon={<Key size={20} />}
+              className="border-sky-200"
+              steps={[
+                {
+                  title: 'Accede a tu panel de WordPress',
+                  description:
+                    'Ingresa a tu tienda WooCommerce con tu usuario administrador.',
+                },
+                {
+                  title: 'Ve a WooCommerce → Ajustes',
+                  description:
+                    'En el menu lateral, busca la seccion de WooCommerce y haz clic en "Ajustes".',
+                },
+                {
+                  title: 'Abre la pestana "Avanzado"',
+                  description:
+                    'Haz clic en la pestana "Avanzado" y luego en "REST API".',
+                },
+                {
+                  title: 'Crea una nueva API Key',
+                  description: (
+                    <>
+                      <p className="mb-2">
+                        Haz clic en "Anadir clave" y completa los siguientes datos:
+                      </p>
+                      <ul className="space-y-1 ml-4">
+                        <li>
+                          • <strong>Descripcion:</strong> "Magia PDF" o el nombre que prefieras
+                        </li>
+                        <li>
+                          • <strong>Usuario:</strong> Selecciona tu usuario administrador
+                        </li>
+                        <li>
+                          • <strong>Permisos:</strong> Selecciona "Lectura" (Read)
+                        </li>
+                      </ul>
+                    </>
+                  ),
+                },
+                {
+                  title: 'Copia tus credenciales',
+                  description: (
+                    <>
                       Una vez generadas, copia el <strong>Consumer Key</strong> y{' '}
-                      <strong>Consumer Secret</strong> y pégalos en el formulario de arriba
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+                      <strong>Consumer Secret</strong> y pegalos en el formulario de arriba.
+                    </>
+                  ),
+                },
+              ]}
+              footer={(
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
                   <p className="text-sm text-amber-800 flex items-start gap-2">
                     <AlertCircle className="shrink-0 mt-0.5" size={16} />
                     <span>
                       <strong>Importante:</strong> Guarda tus credenciales de forma segura. El Consumer Secret
-                      solo se muestra una vez. Si lo pierdes, deberás generar nuevas credenciales.
+                      solo se muestra una vez. Si lo pierdes, deberas generar nuevas credenciales.
                     </span>
                   </p>
                 </div>
-              </div>
-            </div>
+              )}
+            />
 
-            {/* Video Tutorial */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h2 className="text-xl font-semibold text-slate-900 mb-4 flex items-center gap-2">
-                <Youtube size={20} className="text-red-600" />
-                Video Tutorial
-              </h2>
-
-              <div className="aspect-video bg-slate-100 rounded-lg flex items-center justify-center border border-slate-200">
-                {/* YouTube embed will go here */}
-                <div className="text-center">
-                  <Youtube className="mx-auto mb-2 text-slate-400" size={48} />
-                  <p className="text-slate-600 text-sm">
-                    Video tutorial próximamente
-                  </p>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-500 mt-3 text-center">
-                Te guiaremos paso a paso para conectar tu tienda WooCommerce
-              </p>
-            </div>
+            <ConfigurationVideo
+              title="Video explicatorio"
+              icon={<Youtube size={20} className="text-red-600" />}
+              description="Te guiamos paso a paso para conectar tu tienda WooCommerce."
+              helperText="Tutorial corto para completar la integracion."
+              videoUrl={WOOCOMMERCE_VIDEO_URL}
+              videoTitle="Tutorial de conexion WooCommerce"
+            />
           </div>
         )}
-      </div>
-    </div>
+    </ConfigurationLayout>
   );
 }

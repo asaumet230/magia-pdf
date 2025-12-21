@@ -88,13 +88,13 @@ function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
       onClick={onSelect}
       disabled={option.disabled}
       className={cn(
-        'relative group rounded-3xl p-6 md:p-8 border-2 transition-all duration-300 text-left',
-        'hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] hover:-translate-y-2',
+        'relative group rounded-3xl p-7 md:p-9 border-2 transition-all duration-300 text-left',
+        'hover:shadow-[0_26px_60px_rgba(15,23,42,0.12)] hover:-translate-y-2',
         'focus:outline-none focus:ring-4 focus:ring-sky-100',
         'disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:transform-none',
         isSelected
-          ? 'border-sky-500 bg-sky-50/50 shadow-xl shadow-sky-100 ring-1 ring-sky-500'
-          : 'border-sky-100 bg-white hover:border-sky-400 shadow-[0_10px_30px_rgba(0,0,0,0.04)]'
+          ? 'border-sky-500 bg-linear-to-br from-sky-50 via-white to-white shadow-[0_24px_70px_rgba(59,130,246,0.18)] ring-1 ring-sky-500'
+          : 'border-sky-200 bg-linear-to-br from-white via-white to-slate-50 hover:border-sky-400 shadow-[0_18px_50px_rgba(15,23,42,0.08)]'
       )}
     >
       {/* Badge de estado */}
@@ -126,10 +126,10 @@ function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
       {/* Icon or Image */}
       <div
         className={cn(
-          'w-16 h-16 rounded-xl flex items-center justify-center mb-4 transition-colors overflow-hidden',
+          'w-16 h-16 rounded-2xl flex items-center justify-center mb-5 transition-colors overflow-hidden',
           isSelected
             ? 'bg-sky-500 text-white'
-            : 'bg-slate-100 text-slate-700 group-hover:bg-sky-100 group-hover:text-sky-600'
+            : 'bg-slate-100/80 text-slate-700 group-hover:bg-sky-100 group-hover:text-sky-600'
         )}
       >
         {option.imagePath ? (
@@ -151,21 +151,21 @@ function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
         <h3 className="text-xl font-bold text-slate-900 group-hover:text-sky-600 transition-colors">
           {option.label}
         </h3>
-        <p className="text-base text-slate-700 leading-relaxed font-medium">
+        <p className="text-base text-slate-700 leading-relaxed font-medium min-h-13">
           {option.description}
         </p>
 
         {/* Metadata */}
         <div className="flex flex-wrap gap-2 pt-2">
           {option.setupTime && (
-            <span className="inline-flex items-center text-xs text-slate-600 bg-slate-100 rounded-full px-2 py-1">
+            <span className="inline-flex items-center text-xs text-slate-600 bg-slate-100/80 rounded-full px-2.5 py-1">
               ⏱️ {option.setupTime}
             </span>
           )}
           {option.difficulty && (
             <span
               className={cn(
-                'inline-flex items-center text-xs rounded-full px-2 py-1 border',
+                'inline-flex items-center text-xs rounded-full px-2.5 py-1 border',
                 difficultyColors[option.difficulty]
               )}
             >

@@ -22,8 +22,8 @@ export const buildSourceOptions = ({
       imagePath: '/images/Shopify.webp',
       badge: hasShopifyConfig ? undefined : 'Más popular',
       description: hasShopifyConfig
-        ? 'Conectado - Click para scrapear'
-        : 'Conecta tu tienda en 2 minutos',
+        ? 'Tienda Shopify Conectada'
+        : 'Conecta Tienda Shopify',
       setupTime: '2 min',
       difficulty: 'easy',
       disabled: false,
@@ -34,8 +34,8 @@ export const buildSourceOptions = ({
       icon: Store,
       imagePath: '/images/Woocommerce.webp',
       description: hasWooCommerceConfig
-        ? 'Conectado - Click para scrapear'
-        : 'Para tiendas WordPress',
+        ? 'Tienda WooCommerce Conectada'
+        : 'Conecta Tienda WooCommerce',
       setupTime: '3 min',
       difficulty: 'easy',
       disabled: false,

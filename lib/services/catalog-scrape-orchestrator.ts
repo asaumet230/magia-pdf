@@ -4,7 +4,7 @@ import { ScraperFactory } from '../factories/scraper-factory';
 import { UrlValidator } from '../validators/url-validator';
 
 // Single Responsibility: Orquesta el proceso de scraping
-export class ScraperOrchestrator {
+export class CatalogScrapeOrchestrator {
   private platformDetector: PlatformDetector;
 
   constructor() {

@@ -64,11 +64,11 @@ DATABASE_URL="postgresql://magiapdf:magiapdf_secret_2024@localhost:5432/scraper_
 
 ```
 ┌─────────────────────────────────────────┐
-│     Server Action (scrape-products)     │
+│     Server Action (sync-catalog)        │
 │  - Punto de entrada desde el cliente   │
 └────────────┬────────────────────────────┘
              │
-             ├─► ScraperOrchestrator
+             ├─► CatalogScrapeOrchestrator
              │   └─► Ejecuta el scraping
              │
              └─► ProductPersistenceService
@@ -108,7 +108,7 @@ class ProductPersistenceService {
 **4. Server Actions**
 ```typescript
 // API para el frontend
-export async function scrapeProducts(...)
+export async function syncCatalog(...)
 export async function getSessions(...)
 export async function searchProducts(...)
 ```
@@ -119,21 +119,21 @@ export async function searchProducts(...)
 
 1. **Usuario scrapea una tienda**
    ```typescript
-   scrapeProducts("https://tienda.com")
+   syncCatalog({ url: "https://tienda.com" })
    ```
 
 2. **Se ejecuta el scraping**
-   - ScraperOrchestrator detecta la plataforma
+   - CatalogScrapeOrchestrator detecta la plataforma
    - Ejecuta el scraper apropiado (Shopify/WooCommerce)
    - Retorna productos al usuario
 
-3. **Guardado en background** (no bloqueante)
+3. **Guardado en foreground** (bloqueante para devolver catalogId)
    ```typescript
    persistenceService.saveScrapeResult(url, result)
    ```
-   - Crea una sesión de scraping
+   - Crea un catalogo
    - Guarda todos los productos
-   - No afecta la velocidad de respuesta al usuario
+   - Devuelve el catalogId para abrir `/catalog/[id]`
 
 4. **Datos disponibles para consulta**
    - Se pueden consultar con `getSessions()`
@@ -148,7 +148,7 @@ export async function searchProducts(...)
 
 ```typescript
 // Scrapear y guardar automáticamente
-await scrapeProducts(url, config?)
+await syncCatalog({ url, ...config })
 ```
 
 ### **Consultas:**

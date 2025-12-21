@@ -20,17 +20,12 @@ export interface CatalogData {
     userEmail: string;
     userName: string;
     totalProducts: number;
+    catalogId?: string;
+    catalogName?: string;
 }
 
-/**
- * Get all products from the current user for catalog generation
- */
-/**
- * Get all products for a specific user ID
- */
 export async function getProductsForUser(userId: string): Promise<CatalogData | null> {
     try {
-        // Get user info
         const user = await prisma.user.findUnique({
             where: { id: userId },
             select: {
@@ -43,7 +38,6 @@ export async function getProductsForUser(userId: string): Promise<CatalogData | 
             return null;
         }
 
-        // Get all products from user's catalogs
         const products = await prisma.product.findMany({
             where: {
                 catalog: {
@@ -87,22 +81,78 @@ export async function getProductsForUser(userId: string): Promise<CatalogData | 
     }
 }
 
-/**
- * Get all products from the current user for catalog generation
- */
 export async function getProductsForCatalog(): Promise<CatalogData | null> {
     const userId = await getCurrentUserId();
     return getProductsForUser(userId);
 }
 
-/**
- * Request a new catalog generation job
- */
+export async function getCatalogById(catalogId: string): Promise<CatalogData | null> {
+    try {
+        const userId = await getCurrentUserId();
+        const catalog = await prisma.catalog.findFirst({
+            where: {
+                id: catalogId,
+                userId,
+            },
+            select: {
+                id: true,
+                catalogName: true,
+                products: {
+                    select: {
+                        id: true,
+                        title: true,
+                        price: true,
+                        currency: true,
+                        image: true,
+                        description: true,
+                        shortDescription: true,
+                        platform: true,
+                    },
+                    orderBy: {
+                        createdAt: 'desc',
+                    },
+                },
+                user: {
+                    select: {
+                        name: true,
+                        email: true,
+                    },
+                },
+            },
+        });
+
+        if (!catalog) {
+            return null;
+        }
+
+        return {
+            products: catalog.products.map((p) => ({
+                id: p.id,
+                title: p.title,
+                price: p.price,
+                currency: p.currency,
+                image: p.image,
+                description: p.description,
+                shortDescription: p.shortDescription,
+                platform: p.platform,
+            })),
+            storeName: catalog.user.name || 'Mi Tienda',
+            userEmail: catalog.user.email,
+            userName: catalog.user.name,
+            totalProducts: catalog.products.length,
+            catalogId: catalog.id,
+            catalogName: catalog.catalogName,
+        };
+    } catch (error) {
+        console.error('[Catalog] Error fetching catalog by id:', error);
+        return null;
+    }
+}
+
 export async function requestCatalogGeneration() {
     try {
         const userId = await getCurrentUserId();
 
-        // Create job record
         const job = await prisma.catalogJob.create({
             data: {
                 userId,
@@ -110,12 +160,8 @@ export async function requestCatalogGeneration() {
             },
         });
 
-        // Trigger processing in background (FIRE AND FORGET)
-        // We import dynamically to avoid issues with server actions if possible, 
-        // or just rely on the runtime.
         const { processCatalogJob } = await import('@/lib/jobs/catalog-generator');
 
-        // No 'await' here to return immediately to the client
         processCatalogJob(job.id).catch(err => console.error('Background generation failed', err));
 
         return { success: true, jobId: job.id };
@@ -125,9 +171,6 @@ export async function requestCatalogGeneration() {
     }
 }
 
-/**
- * Get user's catalog jobs
- */
 export async function getCatalogJobs() {
     const userId = await getCurrentUserId();
     return prisma.catalogJob.findMany({

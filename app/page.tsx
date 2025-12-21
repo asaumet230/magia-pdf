@@ -4,11 +4,10 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, PlayCircle } from 'lucide-react';
 
-import { scrapeProducts } from '@/app/actions/scrape-products';
+import { syncCatalog, CatalogSyncResult } from '@/app/actions/sync-catalog';
 import { getCredentials } from '@/app/actions/credentials-actions';
 import { getCatalogJobs } from '@/app/actions/catalog-actions';
 import { logout } from '@/app/actions/auth-actions';
-import { ScrapeResult } from '@/interfaces/product';
 
 import {
   CatalogJob,
@@ -31,7 +30,7 @@ export default function Home() {
   const router = useRouter();
   const [viewState, setViewState] = useState<ViewState>('idle');
   const [selectedSource, setSelectedSource] = useState<SourceType>(null);
-  const [result, setResult] = useState<ScrapeResult | null>(null);
+  const [result, setResult] = useState<CatalogSyncResult | null>(null);
   const [, startTransition] = useTransition();
   const [credentials, setCredentials] = useState<UserCredentials | null>(null);
   const [recentCatalogs, setRecentCatalogs] = useState<CatalogJob[]>([]);
@@ -64,17 +63,18 @@ export default function Home() {
   const handleSourceSelect = (sourceId: string) => {
     setSelectedSource(sourceId as SourceType);
 
-    // Si tiene credenciales guardadas, scrapear directamente
-    if (sourceId === 'shopify' && shopifyConfigured) {
-      handleQuickScrapeShopify();
-    } else if (sourceId === 'woocommerce' && wooCommerceConfigured) {
-      handleQuickScrapeWooCommerce();
-    } else if (sourceId === 'csv-images' || sourceId === 'csv-ai') {
-      // Redirigir a página específica (por implementar)
+    if (sourceId === 'shopify') {
+      router.push('/shopify-configuracion');
+      return;
+    }
+
+    if (sourceId === 'woocommerce') {
+      router.push('/woocommerce-configuracion');
+      return;
+    }
+
+    if (sourceId === 'csv-images' || sourceId === 'csv-ai') {
       alert(`Funcionalidad "${sourceId}" próximamente disponible`);
-    } else {
-      // No tiene credenciales, informar al usuario
-      router.push('/settigns?setup=' + sourceId);
     }
   };
 
@@ -88,9 +88,9 @@ export default function Home() {
     setViewState('loading');
 
     startTransition(async () => {
-      const scrapeResult = await scrapeProducts(shopifyUrl);
-      setResult(scrapeResult);
-      setViewState(scrapeResult.success ? 'success' : 'error');
+      const syncResult = await syncCatalog({ url: shopifyUrl });
+      setResult(syncResult);
+      setViewState(syncResult.success ? 'success' : 'error');
     });
   };
 
@@ -100,9 +100,9 @@ export default function Home() {
     setViewState('loading');
 
     startTransition(async () => {
-      const scrapeResult = await scrapeProducts(credentials.wooCommerceStoreUrl!);
-      setResult(scrapeResult);
-      setViewState(scrapeResult.success ? 'success' : 'error');
+      const syncResult = await syncCatalog({ url: credentials.wooCommerceStoreUrl! });
+      setResult(syncResult);
+      setViewState(syncResult.success ? 'success' : 'error');
     });
   };
 

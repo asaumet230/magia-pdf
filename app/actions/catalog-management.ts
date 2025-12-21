@@ -302,12 +302,12 @@ export async function syncCatalog(
     }
 
     // Import scraper and re-run
-    const { scrapeProducts } = await import('@/app/actions/scrape-products');
+    const { syncCatalog: syncCatalogFromStore } = await import('@/app/actions/sync-catalog');
 
-    // This will create a NEW catalog, we might want to modify scrapeProducts
+    // This will create a NEW catalog, we might want to allow syncCatalog
     // to accept a catalogId parameter to update existing catalog
     // For now, just trigger a new scrape
-    const result = await scrapeProducts(catalog.url);
+    const result = await syncCatalogFromStore({ url: catalog.url });
 
     if (result.success) {
       // Update lastSyncAt

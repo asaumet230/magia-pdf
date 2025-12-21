@@ -113,3 +113,34 @@ export async function deleteCredentials(): Promise<SaveCredentialsResult> {
         return { success: false, error: 'Error al eliminar las credenciales' };
     }
 }
+
+/**
+ * Delete only Shopify credentials for the current user
+ */
+export async function deleteShopifyCredentials(): Promise<SaveCredentialsResult> {
+    try {
+        const userId = await getCurrentUserId();
+
+        const existing = await prisma.userCredentials.findUnique({
+            where: { userId },
+            select: { id: true },
+        });
+
+        if (!existing) {
+            return { success: true };
+        }
+
+        await prisma.userCredentials.update({
+            where: { userId },
+            data: {
+                shopifyAccessToken: null,
+                shopifyShopDomain: null,
+            },
+        });
+
+        return { success: true };
+    } catch (error: any) {
+        console.error('Error deleting Shopify credentials:', error);
+        return { success: false, error: 'Error al eliminar las credenciales de Shopify' };
+    }
+}
