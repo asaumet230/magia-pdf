@@ -9,9 +9,20 @@ export interface CatalogProduct {
     price: string;
     currency: string;
     image: string | null;
+    productUrl: string;
     description: string | null;
     shortDescription: string | null;
     platform: string;
+    sku: string | null;
+    stock: number | null;
+    stockStatus: string | null;
+    categories: Array<{ id?: number; name?: string; slug?: string }> | null;
+    tags: Array<{ id?: number; name?: string; slug?: string }> | null;
+    attributes: Array<{ id?: number; name: string; options?: string[]; variation?: boolean }> | null;
+    variations: Array<{
+        id?: number;
+        attributes?: Array<{ id?: number; name: string; option: string }>;
+    }> | null;
 }
 
 export interface CatalogData {
@@ -22,6 +33,11 @@ export interface CatalogData {
     totalProducts: number;
     catalogId?: string;
     catalogName?: string;
+    platform?: string;
+    lastSyncAt?: Date | string;
+    totalCategories?: number;
+    totalImages?: number;
+    totalValue?: number;
 }
 
 export async function getProductsForUser(userId: string): Promise<CatalogData | null> {
@@ -50,9 +66,17 @@ export async function getProductsForUser(userId: string): Promise<CatalogData | 
                 price: true,
                 currency: true,
                 image: true,
+                productUrl: true,
                 description: true,
                 shortDescription: true,
                 platform: true,
+                sku: true,
+                stock: true,
+                stockStatus: true,
+                categories: true,
+                tags: true,
+                attributes: true,
+                variations: true,
             },
             orderBy: {
                 createdAt: 'desc',
@@ -66,9 +90,17 @@ export async function getProductsForUser(userId: string): Promise<CatalogData | 
                 price: p.price,
                 currency: p.currency,
                 image: p.image,
+                productUrl: p.productUrl,
                 description: p.description,
                 shortDescription: p.shortDescription,
                 platform: p.platform,
+                sku: p.sku,
+                stock: p.stock,
+                stockStatus: p.stockStatus,
+                categories: p.categories as CatalogProduct['categories'],
+                tags: p.tags as CatalogProduct['tags'],
+                attributes: p.attributes as CatalogProduct['attributes'],
+                variations: p.variations as CatalogProduct['variations'],
             })),
             storeName: user.name || 'Mi Tienda',
             userEmail: user.email,
@@ -97,6 +129,11 @@ export async function getCatalogById(catalogId: string): Promise<CatalogData | n
             select: {
                 id: true,
                 catalogName: true,
+                platform: true,
+                lastSyncAt: true,
+                totalCategories: true,
+                totalImages: true,
+                totalValue: true,
                 products: {
                     select: {
                         id: true,
@@ -104,9 +141,17 @@ export async function getCatalogById(catalogId: string): Promise<CatalogData | n
                         price: true,
                         currency: true,
                         image: true,
+                        productUrl: true,
                         description: true,
                         shortDescription: true,
                         platform: true,
+                        sku: true,
+                        stock: true,
+                        stockStatus: true,
+                        categories: true,
+                        tags: true,
+                        attributes: true,
+                        variations: true,
                     },
                     orderBy: {
                         createdAt: 'desc',
@@ -132,9 +177,17 @@ export async function getCatalogById(catalogId: string): Promise<CatalogData | n
                 price: p.price,
                 currency: p.currency,
                 image: p.image,
+                productUrl: p.productUrl,
                 description: p.description,
                 shortDescription: p.shortDescription,
                 platform: p.platform,
+                sku: p.sku,
+                stock: p.stock,
+                stockStatus: p.stockStatus,
+                categories: p.categories as CatalogProduct['categories'],
+                tags: p.tags as CatalogProduct['tags'],
+                attributes: p.attributes as CatalogProduct['attributes'],
+                variations: p.variations as CatalogProduct['variations'],
             })),
             storeName: catalog.user.name || 'Mi Tienda',
             userEmail: catalog.user.email,
@@ -142,6 +195,11 @@ export async function getCatalogById(catalogId: string): Promise<CatalogData | n
             totalProducts: catalog.products.length,
             catalogId: catalog.id,
             catalogName: catalog.catalogName,
+            platform: catalog.platform,
+            lastSyncAt: catalog.lastSyncAt,
+            totalCategories: catalog.totalCategories,
+            totalImages: catalog.totalImages,
+            totalValue: catalog.totalValue,
         };
     } catch (error) {
         console.error('[Catalog] Error fetching catalog by id:', error);

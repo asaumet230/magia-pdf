@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { StatItem } from './StatItem';
 import {
   ShoppingBag,
   Store,
@@ -172,24 +173,6 @@ export function CatalogSourceCard({
           </Button>
         )}
       </div>
-    </div>
-  );
-}
-
-// ========== HELPER COMPONENTS ==========
-
-interface StatItemProps {
-  icon: React.ElementType;
-  value: number;
-  label: string;
-}
-
-function StatItem({ icon: Icon, value, label }: StatItemProps) {
-  return (
-    <div className="flex items-center gap-2">
-      <Icon size={16} className="text-slate-400" />
-      <span className="font-semibold text-slate-900">{value}</span>
-      <span className="text-sm text-slate-600">{label}</span>
     </div>
   );
 }

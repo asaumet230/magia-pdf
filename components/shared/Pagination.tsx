@@ -29,28 +29,30 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
   }
 
   return (
-    <div className="flex items-center justify-center gap-4 mt-8">
+    <div className="flex flex-wrap items-center justify-between gap-4 mt-8">
       <Button
         variant="outline"
-        size="sm"
+        size="default"
         onClick={handlePrevious}
         disabled={!canGoPrevious}
-        className="gap-1"
+        className="gap-2 border-2 border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-400 shadow-sm shadow-slate-200/60 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200"
       >
         <ChevronLeft size={16} />
         Anterior
       </Button>
 
-      <span className="text-sm font-medium">
-        Página {currentPage} de {totalPages}
-      </span>
+      <div className="inline-flex items-center gap-2 rounded-full border-2 border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-600 whitespace-nowrap shadow-sm shadow-slate-200/60">
+        Página <span className="text-sky-600">{currentPage}</span>
+        <span className="text-slate-400">de</span>
+        <span className="text-slate-500">{totalPages}</span>
+      </div>
 
       <Button
         variant="outline"
-        size="sm"
+        size="default"
         onClick={handleNext}
         disabled={!canGoNext}
-        className="gap-1"
+        className="gap-2 border-2 border-slate-300 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-400 shadow-sm shadow-slate-200/60 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200"
       >
         Siguiente
         <ChevronRight size={16} />
