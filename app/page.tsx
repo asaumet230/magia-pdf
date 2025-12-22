@@ -12,11 +12,10 @@ import {
   getCatalogSyncStatus,
 } from '@/app/actions/sync-catalog';
 import { getCredentials } from '@/app/actions/credentials-actions';
-import { getCatalogJobs } from '@/app/actions/catalog-actions';
+import { getAllCatalogs, CatalogSummary } from '@/app/actions/catalog-management';
 import { logout } from '@/app/actions/auth-actions';
 
 import {
-  CatalogJob,
   UserCredentials,
   buildSourceOptions,
   hasShopifyCredentials,
@@ -39,7 +38,7 @@ export default function Home() {
   const [result, setResult] = useState<CatalogSyncResult | null>(null);
   const [, startTransition] = useTransition();
   const [credentials, setCredentials] = useState<UserCredentials | null>(null);
-  const [recentCatalogs, setRecentCatalogs] = useState<CatalogJob[]>([]);
+  const [recentCatalogs, setRecentCatalogs] = useState<CatalogSummary[]>([]);
   const [loadingCredentials, setLoadingCredentials] = useState(true);
   const [isFirstVisit, setIsFirstVisit] = useState(true);
   const [syncingSource, setSyncingSource] = useState<'shopify' | 'woocommerce' | null>(null);
@@ -60,14 +59,14 @@ export default function Home() {
   }, []);
 
   const loadInitialData = async () => {
-    const [creds, jobs] = await Promise.all([
+    const [creds, catalogs] = await Promise.all([
       getCredentials(),
-      getCatalogJobs(),
+      getAllCatalogs({ includeArchived: false, limit: 5 }),
     ]);
 
     setCredentials(creds);
-    setRecentCatalogs(jobs.slice(0, 3)); // Solo los 3 más recientes
-    setIsFirstVisit(jobs.length === 0);
+    setRecentCatalogs(catalogs);
+    setIsFirstVisit(catalogs.length === 0);
     setLoadingCredentials(false);
   };
 
@@ -281,7 +280,7 @@ export default function Home() {
             {!isFirstVisit && recentCatalogs.length > 0 && (
               <RecentCatalogsSection
                 catalogs={recentCatalogs}
-                onViewAll={() => router.push('/my-catalogs')}
+                onViewAll={() => router.push('/catalogs')}
               />
             )}
 

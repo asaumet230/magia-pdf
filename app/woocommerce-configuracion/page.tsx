@@ -455,6 +455,9 @@ export default function WooCommerceConfigPage() {
                       Ver catalogo
                     </Button>
                   </div>
+                  <p className="mt-5 text-sm text-slate-500">
+                    El catálogo se sincroniza automáticamente cada 24 horas para mantener tus productos al día.
+                  </p>
                 </div>
               </div>
             </ConfigurationCard>
