@@ -161,8 +161,10 @@ export default function CatalogsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen bg-slate-100 relative flex items-center justify-center">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
+        <div className="relative z-10 text-center">
           <RefreshCw className="animate-spin mx-auto mb-4 text-sky-600" size={48} />
           <p className="text-slate-600">Cargando catálogos...</p>
         </div>
@@ -171,37 +173,42 @@ export default function CatalogsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Header */}
-        <div className="mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => router.push('/')}
-            className="mb-4"
-          >
-            <ArrowLeft className="mr-2" size={16} />
-            Volver al Home
-          </Button>
+    <div className="min-h-screen bg-slate-100 relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
 
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 mb-2">
-                Todos los Catálogos
+      <div className="relative z-10 container mx-auto px-4 py-10 max-w-7xl space-y-6">
+        {/* Header */}
+        <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-[0_22px_60px_rgba(15,23,42,0.14)] p-6 md:p-8">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-2">
+              <Button
+                variant="ghost"
+                onClick={() => router.push('/')}
+                className="gap-2 text-slate-600 hover:text-slate-900"
+              >
+                <ArrowLeft size={16} />
+                Volver al inicio
+              </Button>
+              <h1 className="text-3xl md:text-4xl font-semibold text-slate-900">
+                Todos los catálogos
               </h1>
               <p className="text-slate-600">
-                Gestiona todos tus catálogos de productos
+                Gestiona todos tus catálogos de productos en un solo lugar
               </p>
             </div>
-            <Button onClick={() => alert('Crear nuevo - Por implementar')}>
-              <Plus className="mr-2" size={16} />
+            <Button
+              onClick={() => alert('Crear nuevo - Por implementar')}
+              className="h-12 text-base bg-slate-900 text-white hover:bg-slate-800 font-semibold"
+            >
+              <Plus className="mr-2" size={18} />
               Nuevo catálogo
             </Button>
           </div>
         </div>
 
         {/* Filters and Search */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
+        <div className="bg-white/95 rounded-3xl border border-slate-200 shadow-[0_22px_60px_rgba(15,23,42,0.14)] p-6 md:p-7">
           {/* Search */}
           <div className="mb-4">
             <div className="relative">
@@ -214,7 +221,7 @@ export default function CatalogsPage() {
                 placeholder="Buscar por nombre o URL..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full pl-10 pr-4 h-12 border-2 border-slate-300 rounded-xl bg-slate-50 text-base focus:outline-none focus:ring-0 focus-visible:border-sky-300"
               />
             </div>
           </div>
@@ -226,7 +233,7 @@ export default function CatalogsPage() {
               <span className="text-sm font-medium text-slate-700">Filtros:</span>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <FilterButton
                 label="Todos"
                 active={platformFilter === 'all'}
@@ -258,7 +265,7 @@ export default function CatalogsPage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="px-3 py-1 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="px-3 py-2 border-2 border-slate-300 rounded-xl text-sm bg-slate-50 focus:outline-none focus-visible:border-sky-300"
               >
                 <option value="recent">Más recientes</option>
                 <option value="name">Nombre A-Z</option>
@@ -269,10 +276,10 @@ export default function CatalogsPage() {
         </div>
 
         {/* Results count */}
-        <div className="mb-4">
-          <p className="text-sm text-slate-600">
+        <div className="flex items-center gap-2 text-sm text-slate-600">
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-semibold">
             Mostrando {filteredCatalogs.length} de {catalogs.length} catálogos
-          </p>
+          </span>
         </div>
 
         {/* Catalogs List */}
@@ -332,10 +339,11 @@ function FilterButton({ label, active, onClick, count }: FilterButtonProps) {
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${active
-        ? 'bg-sky-100 text-sky-700 border border-sky-200'
-        : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
-        }`}
+      className={`px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-colors ${
+        active
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-slate-50 text-slate-500 border-slate-300 hover:bg-slate-100 hover:border-slate-400'
+      }`}
     >
       {label} ({count})
     </button>
