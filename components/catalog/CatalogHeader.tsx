@@ -47,7 +47,7 @@ export function CatalogHeader({
   return (
     <div className={cn('flex flex-col gap-4', className)}>
       {/* Card Container */}
-      <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-lg overflow-hidden">
+      <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-[0_22px_60px_rgba(15,23,42,0.14)] overflow-hidden">
         {/* Header Section */}
         <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-6 md:px-8 py-6 border-b border-slate-200">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

@@ -38,7 +38,7 @@ export function CatalogProductCard({
   }, [menuOpen]);
 
   return (
-    <Card className="overflow-hidden border border-slate-200 bg-white/95 shadow-[0_16px_40px_rgba(15,23,42,0.08)]">
+    <Card className="overflow-hidden border border-slate-200 bg-white/95 shadow-[0_34px_90px_rgba(15,23,42,0.2)]">
       <CardContent className="p-0">
         <div className="relative aspect-[4/3] bg-slate-100">
           <div ref={menuRef} className="absolute right-2 top-1 z-10">

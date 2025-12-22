@@ -93,7 +93,7 @@ export function CatalogFilters({
   return (
     <div className="w-full space-y-4">
       {/* Barra de búsqueda y botones */}
-      <div className="rounded-2xl md:rounded-3xl border-2 border-slate-200 bg-white shadow-md p-4 md:p-6 space-y-3 md:space-y-4">
+      <div className="rounded-2xl md:rounded-3xl border-2 border-slate-200 bg-white shadow-[0_22px_60px_rgba(15,23,42,0.14)] p-4 md:p-6 space-y-3 md:space-y-4">
         {/* Input de búsqueda y botones */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           {/* Input de búsqueda */}

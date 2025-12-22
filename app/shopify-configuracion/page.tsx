@@ -3,24 +3,22 @@
   import { useEffect, useState } from 'react';
   import Image from 'next/image';
   import { useRouter } from 'next/navigation';
-  import {
-    Key,
-    AlertCircle,
-    Store,
-    ExternalLink,
-    Loader2,
-    ShieldCheck,
-    Youtube,
-    Eye,
-    LogOut,
-    Boxes,
-    Image as ImageIcon,
-    DollarSign,
-    Layers,
-    PackageCheck,
-    FileText,
-    Clock,
-  } from 'lucide-react';
+import {
+  Key,
+  AlertCircle,
+  Store,
+  ExternalLink,
+  Loader2,
+  ShieldCheck,
+  Youtube,
+  Eye,
+  LogOut,
+  Boxes,
+  Image as ImageIcon,
+  Layers,
+  FileText,
+  Clock,
+} from 'lucide-react';
   
   import { Button, Badge, Input } from '@/components/ui';
 
@@ -248,14 +246,6 @@ import 'sweetalert2/dist/sweetalert2.min.css';
       }
     };
 
-    const formatCurrency = (value: number) =>
-      new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        notation: 'compact',
-        maximumFractionDigits: 1,
-      }).format(value || 0);
-
     const lastSyncLabel = latestCatalog?.lastSyncAt
       ? new Date(latestCatalog.lastSyncAt).toLocaleDateString('es-ES', {
           day: '2-digit',
@@ -380,7 +370,7 @@ import 'sweetalert2/dist/sweetalert2.min.css';
                         Estadísticas
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-700">
+                        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-violet-700">
                           <div className="flex items-center gap-2 text-sm font-semibold">
                             <Boxes size={16} />
                             Productos
@@ -398,15 +388,6 @@ import 'sweetalert2/dist/sweetalert2.min.css';
                             {latestCatalog?.totalImages ?? 0}
                           </p>
                         </div>
-                        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-violet-700">
-                          <div className="flex items-center gap-2 text-sm font-semibold">
-                            <DollarSign size={16} />
-                            Valor total
-                          </div>
-                          <p className="text-2xl font-bold mt-2">
-                            {formatCurrency(latestCatalog?.totalValue ?? 0)}
-                          </p>
-                        </div>
                         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-700">
                           <div className="flex items-center gap-2 text-sm font-semibold">
                             <Layers size={16} />
@@ -414,15 +395,6 @@ import 'sweetalert2/dist/sweetalert2.min.css';
                           </div>
                           <p className="text-2xl font-bold mt-2">
                             {latestCatalog?.totalCategories ?? 0}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-700">
-                          <div className="flex items-center gap-2 text-sm font-semibold">
-                            <PackageCheck size={16} />
-                            En stock
-                          </div>
-                          <p className="text-2xl font-bold mt-2">
-                            {latestCatalog?.totalInStock ?? 0}
                           </p>
                         </div>
                       </div>

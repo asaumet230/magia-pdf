@@ -15,9 +15,7 @@ import {
   LogOut,
   Boxes,
   Image as ImageIcon,
-  DollarSign,
   Layers,
-  PackageCheck,
   FileText,
   Clock,
 } from 'lucide-react';
@@ -258,14 +256,6 @@ export default function WooCommerceConfigPage() {
     }
   };
 
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    }).format(value || 0);
-
   const lastSyncLabel = latestCatalog?.lastSyncAt
     ? new Date(latestCatalog.lastSyncAt).toLocaleDateString('es-ES', {
         day: '2-digit',
@@ -324,8 +314,8 @@ export default function WooCommerceConfigPage() {
           className="rounded-sm"
         />
       }
-      title="Conecta tu tienda WooCommerce"
-      description="Conecta tu tienda WooCommerce para sincronizar productos con rapidez."
+      title="Tienda WooCommerce Conectada"
+      description="Tu tienda WooCommerce esta conectada gestiona con rapidez tus productos."
       backLabel="Volver al inicio"
       onBack={() => router.push('/')}
     >
@@ -394,7 +384,7 @@ export default function WooCommerceConfigPage() {
                       Estadísticas
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
-                      <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-700">
+                      <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-violet-700">
                         <div className="flex items-center gap-2 text-sm font-semibold">
                           <Boxes size={16} />
                           Productos
@@ -412,15 +402,6 @@ export default function WooCommerceConfigPage() {
                           {latestCatalog?.totalImages ?? 0}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-violet-700">
-                        <div className="flex items-center gap-2 text-sm font-semibold">
-                          <DollarSign size={16} />
-                          Valor total
-                        </div>
-                        <p className="text-2xl font-bold mt-2">
-                          {formatCurrency(latestCatalog?.totalValue ?? 0)}
-                        </p>
-                      </div>
                       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-700">
                         <div className="flex items-center gap-2 text-sm font-semibold">
                           <Layers size={16} />
@@ -428,15 +409,6 @@ export default function WooCommerceConfigPage() {
                         </div>
                         <p className="text-2xl font-bold mt-2">
                           {latestCatalog?.totalCategories ?? 0}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-teal-700">
-                        <div className="flex items-center gap-2 text-sm font-semibold">
-                          <PackageCheck size={16} />
-                          En stock
-                        </div>
-                        <p className="text-2xl font-bold mt-2">
-                          {latestCatalog?.totalInStock ?? 0}
                         </p>
                       </div>
                     </div>
@@ -459,7 +431,7 @@ export default function WooCommerceConfigPage() {
                     <Button
                       onClick={handleSync}
                       disabled={isSyncing}
-                      className="flex-1 bg-slate-900 text-white hover:bg-slate-800 font-bold"
+                      className="flex-1 h-12 text-base bg-slate-900 text-white hover:bg-slate-800 font-bold"
                     >
                       {isSyncing ? (
                         <>
@@ -477,7 +449,7 @@ export default function WooCommerceConfigPage() {
                       variant="outline"
                       onClick={() => latestCatalog?.catalogId && router.push(`/catalog/${latestCatalog.catalogId}`)}
                       disabled={!latestCatalog?.catalogId}
-                      className="flex-1 border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100"
+                      className="flex-1 h-12 text-base border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100"
                     >
                       <Eye size={16} className="mr-2" />
                       Ver catalogo
