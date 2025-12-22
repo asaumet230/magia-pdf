@@ -1,5 +1,6 @@
 import Image from 'next/image';
-import { ExternalLink, ImageOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ExternalLink, ImageOff, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 
 import { Badge, Card, CardContent } from '@/components/ui';
 import { CatalogProduct } from '@/app/actions/catalog-actions';
@@ -7,15 +8,76 @@ import { formatPrice } from '@/helpers/catalog';
 
 interface CatalogProductCardProps {
   product: CatalogProduct;
+  onEdit?: (productId: string) => void;
+  onDelete?: (productId: string) => void;
 }
 
-export function CatalogProductCard({ product }: CatalogProductCardProps) {
+export function CatalogProductCard({
+  product,
+  onEdit,
+  onDelete,
+}: CatalogProductCardProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const categories = extractNames(product.categories);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    if (menuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [menuOpen]);
 
   return (
     <Card className="overflow-hidden border border-slate-200 bg-white/95 shadow-[0_16px_40px_rgba(15,23,42,0.08)]">
       <CardContent className="p-0">
         <div className="relative aspect-[4/3] bg-slate-100">
+          <div ref={menuRef} className="absolute right-2 top-1 z-10">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-500 shadow-sm hover:bg-slate-50 hover:text-slate-700"
+              aria-label="Opciones"
+            >
+              <MoreVertical size={16} />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-40 rounded-xl border border-slate-200 bg-white shadow-lg shadow-slate-200/70">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onEdit?.(product.id);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+                >
+                  <Pencil size={16} />
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDelete?.(product.id);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 size={16} />
+                  Eliminar
+                </button>
+              </div>
+            )}
+          </div>
           {product.image ? (
             <Image
               src={product.image}

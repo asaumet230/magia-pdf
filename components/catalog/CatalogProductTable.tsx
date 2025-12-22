@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { ExternalLink, ImageOff } from 'lucide-react';
+import { ExternalLink, ImageOff, Pencil, Trash2 } from 'lucide-react';
 
 import { CatalogProduct } from '@/app/actions/catalog-actions';
 import { formatPrice } from '@/helpers/catalog';
@@ -36,9 +36,20 @@ export function CatalogProductTable({ products }: CatalogProductTableProps) {
                     <ProductImage src={product.image} alt={product.title} />
                     <div className="space-y-1">
                       <p className="font-semibold text-slate-900 line-clamp-1">{product.title}</p>
-                      {product.sku ? (
-                        <p className="text-xs text-slate-500">SKU: {product.sku}</p>
-                      ) : null}
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                        {product.sku ? <span>SKU: {product.sku}</span> : null}
+                        {product.productUrl ? (
+                          <a
+                            href={product.productUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-sky-600 hover:text-sky-700"
+                          >
+                            <ExternalLink size={14} />
+                            Ver
+                          </a>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -64,19 +75,22 @@ export function CatalogProductTable({ products }: CatalogProductTableProps) {
                   </div>
                 </td>
                 <td className="px-4 py-4 text-right">
-                  {product.productUrl ? (
-                    <a
-                      href={product.productUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-sky-600 hover:text-sky-700"
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                     >
-                      <ExternalLink size={16} />
-                      Ver
-                    </a>
-                  ) : (
-                    <span className="text-xs text-slate-400">—</span>
-                  )}
+                      <Pencil size={14} />
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-100"
+                    >
+                      <Trash2 size={14} />
+                      Eliminar
+                    </button>
+                  </div>
                 </td>
               </tr>
             );
