@@ -1,19 +1,20 @@
 'use server';
 
-import { ScrapeResult, ScraperConfig } from '@/interfaces/product';
-import { CatalogScrapeOrchestrator } from '@/lib/services/catalog-scrape-orchestrator';
-import { ProductRepository } from '@/lib/repositories/product-repository';
-import { ProductPersistenceService } from '@/lib/services/product-persistence-service';
 import { getCurrentUserId } from '@/lib/auth/middleware';
 import { UrlValidator } from '@/lib/validators/url-validator';
+import { prisma } from '@/lib/database/prisma-client';
 import {
-  getCredentials,
+  runCatalogSync,
+  CatalogSyncResult,
+} from '@/lib/services/catalog-sync-service';
+import {
   saveShopifyCredentials,
   saveWooCommerceCredentials,
 } from '@/app/actions/credentials-actions';
 
-export interface CatalogSyncInput {
+export interface CatalogSyncRequest {
   url: string;
+  catalogName?: string;
   shopifyCredentials?: {
     accessToken: string;
     shopDomain: string;
@@ -25,29 +26,29 @@ export interface CatalogSyncInput {
   };
 }
 
-export interface CatalogSyncResult extends ScrapeResult {
-  catalogId?: string;
+export type { CatalogSyncResult };
+
+export interface CatalogSyncJobStatus {
+  status: string;
+  progress: number;
+  catalogId?: string | null;
+  error?: string | null;
 }
 
-export async function syncCatalog(input: CatalogSyncInput): Promise<CatalogSyncResult> {
+export async function syncCatalog(input: CatalogSyncRequest): Promise<CatalogSyncResult> {
   try {
     const userId = await getCurrentUserId();
-    const config = await buildScraperConfig(input);
-
-    const orchestrator = new CatalogScrapeOrchestrator();
-    const result = await orchestrator.scrape(config.url, config);
-
-    if (!result.success) {
-      return result;
-    }
-
     await persistCredentials(input);
-
-    const repository = new ProductRepository();
-    const persistenceService = new ProductPersistenceService(repository);
-    const catalogId = await persistenceService.saveScrapeResult(config.url, result, userId);
-
-    return { ...result, catalogId };
+    return await runCatalogSync(userId, {
+      url: input.url,
+      catalogName: input.catalogName,
+      woocommerceCredentials: input.woocommerceCredentials
+        ? {
+            consumerKey: input.woocommerceCredentials.consumerKey,
+            consumerSecret: input.woocommerceCredentials.consumerSecret,
+          }
+        : undefined,
+    });
   } catch (error: any) {
     console.error('[Catalog Sync] Error:', error);
     return {
@@ -59,30 +60,7 @@ export async function syncCatalog(input: CatalogSyncInput): Promise<CatalogSyncR
   }
 }
 
-async function buildScraperConfig(input: CatalogSyncInput): Promise<ScraperConfig> {
-  const normalizedUrl = UrlValidator.normalize(input.url.trim());
-  const config: ScraperConfig = { url: normalizedUrl };
-
-  if (input.woocommerceCredentials) {
-    config.woocommerceCredentials = {
-      consumerKey: input.woocommerceCredentials.consumerKey,
-      consumerSecret: input.woocommerceCredentials.consumerSecret,
-    };
-    return config;
-  }
-
-  const stored = await getCredentials();
-  if (stored?.wooCommerceConsumerKey && stored?.wooCommerceConsumerSecret) {
-    config.woocommerceCredentials = {
-      consumerKey: stored.wooCommerceConsumerKey,
-      consumerSecret: stored.wooCommerceConsumerSecret,
-    };
-  }
-
-  return config;
-}
-
-async function persistCredentials(input: CatalogSyncInput) {
+async function persistCredentials(input: CatalogSyncRequest) {
   if (input.shopifyCredentials) {
     await saveShopifyCredentials(
       input.shopifyCredentials.accessToken,
@@ -96,5 +74,76 @@ async function persistCredentials(input: CatalogSyncInput) {
       input.woocommerceCredentials.consumerSecret,
       UrlValidator.normalize(input.woocommerceCredentials.storeUrl)
     );
+  }
+}
+
+export async function requestCatalogSyncJob(
+  input: CatalogSyncRequest
+): Promise<{ success: boolean; jobId?: string; error?: string }> {
+  try {
+    const userId = await getCurrentUserId();
+
+    if (!input.url) {
+      return { success: false, error: 'La URL es obligatoria' };
+    }
+
+    await persistCredentials(input);
+
+    const job = await prisma.catalogJob.create({
+      data: {
+        userId,
+        status: 'PENDING',
+        jobType: 'SYNC',
+        progress: 0,
+        sourceUrl: UrlValidator.normalize(input.url),
+        platform: input.shopifyCredentials ? 'shopify' : input.woocommerceCredentials ? 'woocommerce' : null,
+        requestedCatalogName: input.catalogName?.trim() || null,
+      },
+    });
+
+    const { processCatalogSync } = await import('@/lib/jobs/catalog-sync');
+    processCatalogSync(job.id).catch((err) =>
+      console.error('[Catalog Sync] Background sync failed', err)
+    );
+
+    return { success: true, jobId: job.id };
+  } catch (error: any) {
+    console.error('[Catalog Sync] Error creating job:', error);
+    return { success: false, error: error.message || 'Error al iniciar sincronizacion' };
+  }
+}
+
+export async function getCatalogSyncStatus(
+  jobId: string
+): Promise<CatalogSyncJobStatus | null> {
+  try {
+    const userId = await getCurrentUserId();
+    const job = await prisma.catalogJob.findFirst({
+      where: {
+        id: jobId,
+        userId,
+        jobType: 'SYNC',
+      },
+      select: {
+        status: true,
+        progress: true,
+        catalogId: true,
+        error: true,
+      },
+    });
+
+    if (!job) {
+      return null;
+    }
+
+    return {
+      status: job.status,
+      progress: job.progress,
+      catalogId: job.catalogId,
+      error: job.error,
+    };
+  } catch (error) {
+    console.error('[Catalog Sync] Error fetching status:', error);
+    return null;
   }
 }

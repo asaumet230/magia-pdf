@@ -1,10 +1,16 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, PlayCircle } from 'lucide-react';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
 
-import { syncCatalog, CatalogSyncResult } from '@/app/actions/sync-catalog';
+import {
+  syncCatalog,
+  CatalogSyncResult,
+  getCatalogSyncStatus,
+} from '@/app/actions/sync-catalog';
 import { getCredentials } from '@/app/actions/credentials-actions';
 import { getCatalogJobs } from '@/app/actions/catalog-actions';
 import { logout } from '@/app/actions/auth-actions';
@@ -36,9 +42,21 @@ export default function Home() {
   const [recentCatalogs, setRecentCatalogs] = useState<CatalogJob[]>([]);
   const [loadingCredentials, setLoadingCredentials] = useState(true);
   const [isFirstVisit, setIsFirstVisit] = useState(true);
+  const [syncingSource, setSyncingSource] = useState<'shopify' | 'woocommerce' | null>(null);
+  const [syncingProgress, setSyncingProgress] = useState<number | null>(null);
+  const [displaySyncProgress, setDisplaySyncProgress] = useState<number | null>(null);
+  const syncPollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const syncPopupShownRef = useRef(false);
 
   useEffect(() => {
     loadInitialData();
+    watchActiveSync();
+
+    return () => {
+      if (syncPollingRef.current) {
+        clearInterval(syncPollingRef.current);
+      }
+    };
   }, []);
 
   const loadInitialData = async () => {
@@ -53,11 +71,122 @@ export default function Home() {
     setLoadingCredentials(false);
   };
 
+  const watchActiveSync = async () => {
+    const raw = localStorage.getItem('activeCatalogSyncJob');
+    if (!raw) return;
+
+    let activeJob: { jobId: string; platform?: 'shopify' | 'woocommerce' } | null = null;
+    try {
+      activeJob = JSON.parse(raw);
+    } catch {
+      localStorage.removeItem('activeCatalogSyncJob');
+      return;
+    }
+
+    if (!activeJob?.jobId) return;
+
+    setSyncingSource(activeJob.platform || null);
+
+    const poll = async () => {
+      const status = await getCatalogSyncStatus(activeJob!.jobId);
+      if (!status) {
+        localStorage.removeItem('activeCatalogSyncJob');
+        setSyncingSource(null);
+        setSyncingProgress(null);
+        setDisplaySyncProgress(null);
+        if (syncPollingRef.current) {
+          clearInterval(syncPollingRef.current);
+        }
+        return;
+      }
+
+      setSyncingProgress(status.progress ?? 0);
+
+      if (status.status === 'COMPLETED' && status.catalogId) {
+        localStorage.removeItem('activeCatalogSyncJob');
+        setSyncingSource(null);
+        setSyncingProgress(null);
+        setDisplaySyncProgress(null);
+        if (syncPollingRef.current) {
+          clearInterval(syncPollingRef.current);
+          syncPollingRef.current = null;
+        }
+        if (syncPopupShownRef.current) {
+          return;
+        }
+        syncPopupShownRef.current = true;
+        await Swal.fire({
+          title: 'Trabajo finalizado',
+          text: 'Tu catalogo ya esta listo. ¿Quieres abrirlo?',
+          icon: 'success',
+          showCancelButton: true,
+          confirmButtonText: 'Ir a catalogo',
+          cancelButtonText: 'Cerrar',
+        }).then((result) => {
+          if (result.isConfirmed) {
+            router.push(`/catalog/${status.catalogId}`);
+          }
+        });
+      }
+
+      if (status.status === 'FAILED') {
+        localStorage.removeItem('activeCatalogSyncJob');
+        setSyncingSource(null);
+        setSyncingProgress(null);
+        setDisplaySyncProgress(null);
+        if (syncPollingRef.current) {
+          clearInterval(syncPollingRef.current);
+          syncPollingRef.current = null;
+        }
+        if (syncPopupShownRef.current) {
+          return;
+        }
+        syncPopupShownRef.current = true;
+        await Swal.fire({
+          title: 'Sincronizacion fallida',
+          text: status.error || 'No se pudo sincronizar el catalogo.',
+          icon: 'error',
+          confirmButtonText: 'Entendido',
+        });
+      }
+    };
+
+    await poll();
+    syncPollingRef.current = setInterval(poll, 2500);
+  };
+
+  useEffect(() => {
+    if (!syncingSource) {
+      setDisplaySyncProgress(null);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setDisplaySyncProgress((prev) => {
+        const base = prev ?? syncingProgress ?? 0;
+        if (syncingProgress !== null && syncingProgress > base) {
+          return syncingProgress;
+        }
+        if (syncingProgress !== null && syncingProgress >= 100) {
+          return 100;
+        }
+        if (base < 99) {
+          return base + 1;
+        }
+        return base;
+      });
+    }, 600);
+
+    return () => clearInterval(interval);
+  }, [syncingSource, syncingProgress]);
+
   const wooCommerceConfigured = hasWooCommerceCredentials(credentials);
   const shopifyConfigured = hasShopifyCredentials(credentials);
   const sourceOptions = buildSourceOptions({
     hasShopifyConfig: shopifyConfigured,
     hasWooCommerceConfig: wooCommerceConfigured,
+    syncingSource,
+    syncingProgress: displaySyncProgress ?? syncingProgress,
   });
 
   const handleSourceSelect = (sourceId: string) => {

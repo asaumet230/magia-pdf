@@ -8,9 +8,14 @@ export class ProductPersistenceService {
   constructor(private repository: ProductRepository) { }
 
   // Guardar resultado completo de scraping en la base de datos
-  async saveScrapeResult(url: string, result: ScrapeResult, userId: string): Promise<string> {
+  async saveScrapeResult(
+    url: string,
+    result: ScrapeResult,
+    userId: string,
+    catalogNameOverride?: string
+  ): Promise<string> {
     try {
-      const catalogName = this.buildCatalogName(url, result.platform);
+      const catalogName = catalogNameOverride?.trim() || this.buildCatalogName(url, result.platform);
       const catalogSlug = this.buildCatalogSlug(catalogName);
 
       // 1. Crear catálogo de scraping con userId

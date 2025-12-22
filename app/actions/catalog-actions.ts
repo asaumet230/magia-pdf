@@ -157,6 +157,8 @@ export async function requestCatalogGeneration() {
             data: {
                 userId,
                 status: 'PENDING',
+                jobType: 'PDF',
+                progress: 0,
             },
         });
 
@@ -174,7 +176,90 @@ export async function requestCatalogGeneration() {
 export async function getCatalogJobs() {
     const userId = await getCurrentUserId();
     return prisma.catalogJob.findMany({
-        where: { userId },
+        where: { userId, jobType: 'PDF' },
         orderBy: { createdAt: 'desc' },
     });
+}
+
+export async function getLatestCatalogByPlatform(
+    platform: 'shopify' | 'woocommerce'
+): Promise<{
+    catalogId: string;
+    catalogName: string;
+    url: string;
+    totalFound: number;
+    totalImages: number;
+    totalCategories: number;
+    totalInStock: number;
+    totalValue: number;
+    lastSyncAt: Date | null;
+} | null> {
+    try {
+        const userId = await getCurrentUserId();
+        const catalog = await prisma.catalog.findFirst({
+            where: {
+                userId,
+                platform,
+                isActive: true,
+            },
+            orderBy: {
+                lastSyncAt: 'desc',
+            },
+            select: {
+                id: true,
+                totalFound: true,
+                lastSyncAt: true,
+                catalogName: true,
+                url: true,
+            },
+        });
+
+        if (!catalog) {
+            return null;
+        }
+
+        const products = await prisma.product.findMany({
+            where: { catalogId: catalog.id },
+            select: {
+                price: true,
+                image: true,
+                stock: true,
+                stockStatus: true,
+                categories: true,
+            },
+        });
+
+        const totalImages = products.filter((product) => Boolean(product.image)).length;
+        const totalInStock = products.filter(
+            (product) => product.stockStatus === 'in_stock' || (product.stock ?? 0) > 0
+        ).length;
+        const totalValue = products.reduce((sum, product) => {
+            const value = parseFloat(product.price || '0');
+            return sum + (Number.isNaN(value) ? 0 : value);
+        }, 0);
+        const categorySet = new Set<string>();
+        for (const product of products) {
+            const categories = product.categories as Array<{ name?: string }> | null;
+            if (Array.isArray(categories)) {
+                categories.forEach((category) => {
+                    if (category?.name) categorySet.add(category.name);
+                });
+            }
+        }
+
+        return {
+            catalogId: catalog.id,
+            totalFound: catalog.totalFound,
+            lastSyncAt: catalog.lastSyncAt,
+            catalogName: catalog.catalogName,
+            url: catalog.url,
+            totalImages,
+            totalCategories: categorySet.size,
+            totalInStock,
+            totalValue,
+        };
+    } catch (error) {
+        console.error('[Catalog] Error fetching latest catalog by platform:', error);
+        return null;
+    }
 }

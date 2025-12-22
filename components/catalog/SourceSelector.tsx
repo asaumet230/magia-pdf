@@ -10,6 +10,7 @@ export interface SourceOption {
   label: string;
   icon: LucideIcon;
   badge?: string;
+  status?: 'connected' | 'syncing';
   description: string;
   setupTime?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
@@ -70,6 +71,8 @@ interface SourceCardProps {
 
 function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
   const Icon = option.icon;
+  const isConnected = option.status === 'connected';
+  const isSyncing = option.status === 'syncing';
 
   const difficultyColors = {
     easy: 'text-emerald-600 bg-emerald-50 border-emerald-200',
@@ -94,7 +97,11 @@ function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
         'disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:transform-none',
         isSelected
           ? 'border-sky-500 bg-linear-to-br from-sky-50 via-white to-white shadow-[0_24px_70px_rgba(59,130,246,0.18)] ring-1 ring-sky-500'
-          : 'border-sky-200 bg-linear-to-br from-white via-white to-slate-50 hover:border-sky-400 shadow-[0_18px_50px_rgba(15,23,42,0.08)]'
+          : isConnected
+            ? 'border-emerald-300 bg-linear-to-br from-emerald-50 via-white to-white hover:border-emerald-500 shadow-[0_18px_50px_rgba(16,185,129,0.2)]'
+            : isSyncing
+              ? 'border-sky-300 bg-linear-to-br from-sky-50 via-white to-white hover:border-sky-500 shadow-[0_18px_50px_rgba(59,130,246,0.2)]'
+              : 'border-sky-200 bg-linear-to-br from-white via-white to-slate-50 hover:border-sky-400 shadow-[0_18px_50px_rgba(15,23,42,0.08)]'
       )}
     >
       {/* Badge de estado */}
@@ -106,7 +113,11 @@ function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
               'text-xs font-semibold',
               option.badge === 'Más popular' && 'bg-sky-600 text-white',
               option.badge === 'Beta' && 'bg-amber-500 text-white',
-              option.badge === 'Nuevo' && 'bg-emerald-500 text-white'
+              option.badge === 'Nuevo' && 'bg-emerald-500 text-white',
+              option.badge?.startsWith('Sincronizando') &&
+                'bg-sky-100 text-sky-800 border border-sky-500',
+              option.badge === 'Conectado' &&
+                'bg-emerald-100 text-emerald-800 border border-emerald-500'
             )}
           >
             {option.badge}
@@ -148,7 +159,16 @@ function SourceCard({ option, isSelected, onSelect }: SourceCardProps) {
 
       {/* Content */}
       <div className="space-y-3">
-        <h3 className="text-xl font-bold text-slate-900 group-hover:text-sky-600 transition-colors">
+        <h3
+          className={cn(
+            'text-xl font-bold text-slate-900 transition-colors',
+            isConnected
+              ? 'group-hover:text-emerald-600'
+              : isSyncing
+                ? 'group-hover:text-sky-600'
+                : 'group-hover:text-sky-600'
+          )}
+        >
           {option.label}
         </h3>
         <p className="text-base text-slate-700 leading-relaxed font-medium min-h-13">

@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { prisma } from '@/lib/database/prisma-client';
+import { getSession } from '@/lib/auth/session';
 
 export async function GET(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const userEmail = cookieStore.get('userEmail')?.value;
+    const session = await getSession();
 
-    if (!userEmail) {
+    if (!session) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: userEmail },
+      where: { id: session.userId },
       include: { credentials: true },
     });
 
@@ -63,15 +62,14 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const userEmail = cookieStore.get('userEmail')?.value;
+    const session = await getSession();
 
-    if (!userEmail) {
+    if (!session) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: userEmail },
+      where: { id: session.userId },
       include: { credentials: true },
     });
 

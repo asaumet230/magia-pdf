@@ -9,21 +9,33 @@ import { SourceOption } from '@/components/catalog';
 interface BuildSourceOptionsParams {
   hasShopifyConfig: boolean;
   hasWooCommerceConfig: boolean;
+  syncingSource?: 'shopify' | 'woocommerce' | null;
+  syncingProgress?: number | null;
 }
 
 export const buildSourceOptions = ({
   hasShopifyConfig,
   hasWooCommerceConfig,
+  syncingSource,
+  syncingProgress,
 }: BuildSourceOptionsParams): SourceOption[] => [
     {
       id: 'shopify',
       label: 'Shopify',
       icon: ShoppingBag,
       imagePath: '/images/Shopify.webp',
-      badge: hasShopifyConfig ? undefined : 'Más popular',
+      badge:
+        syncingSource === 'shopify'
+          ? `Sincronizando ${Math.min(Math.max(syncingProgress ?? 0, 0), 100)}%`
+          : hasShopifyConfig
+            ? 'Conectado'
+            : 'Más popular',
+      status: syncingSource === 'shopify' ? 'syncing' : hasShopifyConfig ? 'connected' : undefined,
       description: hasShopifyConfig
         ? 'Tienda Shopify Conectada'
-        : 'Conecta Tienda Shopify',
+        : syncingSource === 'shopify'
+          ? `Sincronizando ${Math.min(Math.max(syncingProgress ?? 0, 0), 100)}%`
+          : 'Conecta Tienda Shopify',
       setupTime: '2 min',
       difficulty: 'easy',
       disabled: false,
@@ -33,9 +45,18 @@ export const buildSourceOptions = ({
       label: 'WooCommerce',
       icon: Store,
       imagePath: '/images/Woocommerce.webp',
+      badge:
+        syncingSource === 'woocommerce'
+          ? `Sincronizando ${Math.min(Math.max(syncingProgress ?? 0, 0), 100)}%`
+          : hasWooCommerceConfig
+            ? 'Conectado'
+            : undefined,
+      status: syncingSource === 'woocommerce' ? 'syncing' : hasWooCommerceConfig ? 'connected' : undefined,
       description: hasWooCommerceConfig
         ? 'Tienda WooCommerce Conectada'
-        : 'Conecta Tienda WooCommerce',
+        : syncingSource === 'woocommerce'
+          ? `Sincronizando ${Math.min(Math.max(syncingProgress ?? 0, 0), 100)}%`
+          : 'Conecta Tienda WooCommerce',
       setupTime: '3 min',
       difficulty: 'easy',
       disabled: false,

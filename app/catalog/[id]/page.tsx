@@ -2,32 +2,29 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Download, FileText, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { getCatalogById, CatalogData } from '@/app/actions/catalog-actions';
 
-interface CatalogPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default function CatalogByIdPage({ params }: CatalogPageProps) {
+export default function CatalogByIdPage() {
   const router = useRouter();
+  const params = useParams<{ id: string }>();
   const [catalogData, setCatalogData] = useState<CatalogData | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const catalogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadCatalogData();
-  }, [params.id]);
+    if (params?.id) {
+      loadCatalogData(params.id);
+    }
+  }, [params?.id]);
 
-  const loadCatalogData = async () => {
+  const loadCatalogData = async (catalogId: string) => {
     setLoading(true);
-    const data = await getCatalogById(params.id);
+    const data = await getCatalogById(catalogId);
     setCatalogData(data);
     setLoading(false);
   };

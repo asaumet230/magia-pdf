@@ -96,37 +96,69 @@ export function ConfigurationLoading({
   description,
   steps,
   icon,
+  progress,
+  onExit,
+  exitLabel = 'Salir',
 }: {
   title?: string;
   message?: string;
   description?: string;
   steps?: string[];
   icon?: ReactNode;
+  progress?: number;
+  onExit?: () => void;
+  exitLabel?: string;
 }) {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px]" />
       <div className="relative z-10 min-h-screen flex items-center justify-center px-4">
-        <div className="w-full max-w-xl rounded-3xl bg-white/95 border border-slate-200 shadow-[0_20px_60px_rgba(15,23,42,0.12)] p-8 text-center">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-sky-100 text-sky-600">
+        <div className="w-full max-w-3xl rounded-[32px] bg-white/95 border border-slate-200 shadow-[0_30px_80px_rgba(15,23,42,0.14)] p-10 text-center">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-sky-100 text-sky-600">
             {icon}
           </div>
           {title && (
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">{title}</h2>
+            <h2 className="text-3xl font-bold text-slate-900 mb-3">{title}</h2>
           )}
-          <p className="text-slate-600">{message}</p>
+          <p className="text-slate-600 text-lg">{message}</p>
           {description && (
             <p className="text-sm text-slate-500 mt-3">{description}</p>
           )}
+          {typeof progress === 'number' && (
+            <div className="mt-7">
+              <div className="flex items-center justify-between text-base text-slate-600 mb-3">
+                <span className="font-bold text-slate-800">Progreso</span>
+                <span className="font-bold text-slate-800">
+                  {Math.min(Math.max(progress, 0), 100)}%
+                </span>
+              </div>
+              <div className="h-4 w-full rounded-full bg-slate-100 overflow-hidden shadow-inner">
+                <div
+                  className="h-full rounded-full bg-linear-to-r from-sky-500 via-blue-500 to-indigo-500 transition-all duration-700"
+                  style={{ width: `${Math.min(Math.max(progress, 0), 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
           {steps && steps.length > 0 && (
-            <div className="mt-6 grid gap-3 text-left text-sm text-slate-600">
+            <div className="mt-7 grid gap-4 text-left text-base text-slate-700">
               {steps.map((step) => (
-                <div key={step} className="flex items-start gap-2">
-                  <span className="mt-1 h-2 w-2 rounded-full bg-sky-500" />
-                  <span>{step}</span>
+                <div key={step} className="flex items-start gap-3">
+                  <span className="mt-2 h-2.5 w-2.5 rounded-full bg-sky-500" />
+                  <span className="font-medium">{step}</span>
                 </div>
               ))}
+            </div>
+          )}
+          {onExit && (
+            <div className="mt-6">
+              <Button
+                onClick={onExit}
+                className="bg-sky-100 text-sky-800 border border-sky-200 hover:bg-sky-200"
+              >
+                {exitLabel}
+              </Button>
             </div>
           )}
         </div>

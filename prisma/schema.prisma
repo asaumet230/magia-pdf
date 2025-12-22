@@ -109,6 +109,12 @@ model CatalogJob {
   status    String   @default("PENDING")
   fileUrl   String?
   error     String?
+  jobType   String   @default("PDF")
+  progress  Int      @default(0)
+  catalogId String?
+  sourceUrl String?
+  platform  String?
+  requestedCatalogName String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
