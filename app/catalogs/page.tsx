@@ -25,6 +25,7 @@ import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
 import { CatalogSourceCard, CatalogSource } from '@/components/catalog';
 import { Button } from '@/components/ui';
+import { Pagination } from '@/components/shared';
 import {
   getAllCatalogs,
   updateCatalogName,
@@ -35,11 +36,14 @@ import {
 type PlatformFilter = 'all' | 'shopify' | 'woocommerce' | 'csv';
 type SortOption = 'recent' | 'name' | 'products';
 
+const PAGE_SIZE = 10;
+
 export default function CatalogsPage() {
 
   const router = useRouter();
   const [catalogs, setCatalogs] = useState<CatalogSource[]>([]);
   const [filteredCatalogs, setFilteredCatalogs] = useState<CatalogSource[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -56,6 +60,10 @@ export default function CatalogsPage() {
   useEffect(() => {
     filterAndSortCatalogs();
   }, [catalogs, searchQuery, platformFilter, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, platformFilter, sortBy]);
 
   const loadCatalogs = async () => {
     setIsLoading(true);
@@ -97,6 +105,18 @@ export default function CatalogsPage() {
 
     setFilteredCatalogs(filtered);
   };
+
+  const totalPages = Math.max(1, Math.ceil(filteredCatalogs.length / PAGE_SIZE));
+  const paginatedCatalogs = filteredCatalogs.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const handleGeneratePDF = (catalogId: string) => {
     localStorage.setItem('selectedCatalogId', catalogId);
@@ -407,14 +427,14 @@ export default function CatalogsPage() {
         {/* Results count */}
         <div className="flex items-center gap-2 text-sm text-slate-600">
           <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-semibold">
-            Mostrando {filteredCatalogs.length} de {catalogs.length} catálogos
+            Página {currentPage} de {totalPages} total
           </span>
         </div>
 
         {/* Catalogs List */}
-        {filteredCatalogs.length > 0 ? (
+        {paginatedCatalogs.length > 0 ? (
           <div className="space-y-4">
-            {filteredCatalogs.map((catalog) => (
+            {paginatedCatalogs.map((catalog) => (
               <CatalogSourceCard
                 key={catalog.id}
                 catalog={catalog}
@@ -430,6 +450,12 @@ export default function CatalogsPage() {
         ) : (
           <EmptyState searchQuery={searchQuery} platformFilter={platformFilter} />
         )}
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
 
         {/* Edit Modal */}
         {editingCatalog && (
@@ -568,4 +594,3 @@ function EditCatalogModal({ catalog, onSave, onCancel, onDelete }: EditCatalogMo
     </div>
   );
 }
-
