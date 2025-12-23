@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { ArrowLeft, Download, Loader2, ShoppingBag, Store, FileSpreadsheet, Package, FolderTree, Images, DollarSign, Clock, Home } from 'lucide-react';
+import { Download, Loader2, ShoppingBag, Store, FileSpreadsheet, Package, FolderTree, Images, DollarSign, Clock, Home, Library } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -86,7 +86,7 @@ export function CatalogHeader({
                 onClick={onBack}
                 className="gap-2 bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200"
               >
-                <ArrowLeft size={18} />
+                <Library size={18} />
                 Volver a catálogos
               </Button>
               <Button
@@ -127,7 +127,7 @@ export function CatalogHeader({
               </div>
               <div>
                 <div className="text-2xl font-bold text-slate-900">{totalProducts}</div>
-                <div className="text-base font-bold text-slate-700">productos</div>
+                <div className="text-base font-bold text-slate-700">Productos</div>
               </div>
             </div>
 
@@ -137,7 +137,7 @@ export function CatalogHeader({
               </div>
               <div>
                 <div className="text-2xl font-bold text-slate-900">{totalCategories}</div>
-                <div className="text-base font-bold text-slate-700">categorías</div>
+                <div className="text-base font-bold text-slate-700">Categorías</div>
               </div>
             </div>
 
@@ -147,7 +147,7 @@ export function CatalogHeader({
               </div>
               <div>
                 <div className="text-2xl font-bold text-slate-900">{totalImages}</div>
-                <div className="text-base font-bold text-slate-700">imágenes</div>
+                <div className="text-base font-bold text-slate-700">Imágenes</div>
               </div>
             </div>
           </div>

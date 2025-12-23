@@ -43,28 +43,52 @@ export async function getAllCatalogs(options?: {
             products: true,
           },
         },
+        products: {
+          select: {
+            image: true,
+            categories: true,
+          },
+        },
       },
     });
 
-    return catalogs.map((catalog) => ({
-      id: catalog.id,
-      catalogName: catalog.catalogName,
-      platform: catalog.platform as 'shopify' | 'woocommerce' | 'csv',
-      url: catalog.url,
-      status:
-        catalog.status === 'success'
-          ? catalog.platform === 'csv'
-            ? 'active'
-            : 'connected'
-          : 'error',
-      totalProducts: catalog.totalFound,
-      totalImages: catalog.totalImages,
-      totalCategories: catalog.totalCategories,
-      totalValue: catalog.totalValue,
-      lastSync: catalog.lastSyncAt,
-      isActive: catalog.isActive,
-      createdAt: catalog.createdAt,
-    }));
+    return catalogs.map((catalog) => {
+      // Count products with images
+      const totalImages = catalog.products.filter(
+        (product) => product.image && product.image.trim() !== ''
+      ).length;
+
+      // Calculate total categories dynamically
+      const categorySet = new Set<string>();
+      for (const product of catalog.products) {
+        const categories = product.categories as Array<{ name?: string }> | null;
+        if (Array.isArray(categories)) {
+          categories.forEach((category) => {
+            if (category?.name) categorySet.add(category.name);
+          });
+        }
+      }
+
+      return {
+        id: catalog.id,
+        catalogName: catalog.catalogName,
+        platform: catalog.platform as 'shopify' | 'woocommerce' | 'csv',
+        url: catalog.url,
+        status:
+          catalog.status === 'success'
+            ? catalog.platform === 'csv'
+              ? 'active'
+              : 'connected'
+            : 'error',
+        totalProducts: catalog.totalFound,
+        totalImages: totalImages,
+        totalCategories: categorySet.size,
+        totalValue: catalog.totalValue,
+        lastSync: catalog.lastSyncAt,
+        isActive: catalog.isActive,
+        createdAt: catalog.createdAt,
+      };
+    });
   } catch (error) {
     console.error('[Catalogs] Error fetching all catalogs:', error);
     return [];

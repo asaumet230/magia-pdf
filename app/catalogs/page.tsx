@@ -15,7 +15,14 @@ import {
   X,
   Check,
   AlertCircle,
+  Home,
+  FolderOpen,
+  Package,
+  FolderTree,
+  Images,
 } from 'lucide-react';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
 import { CatalogSourceCard, CatalogSource } from '@/components/catalog';
 import { Button } from '@/components/ui';
 import {
@@ -41,7 +48,6 @@ export default function CatalogsPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [editingCatalog, setEditingCatalog] = useState<CatalogSource | null>(null);
-  const [deletingCatalog, setDeletingCatalog] = useState<CatalogSource | null>(null);
 
   useEffect(() => {
     loadCatalogs();
@@ -121,8 +127,68 @@ export default function CatalogsPage() {
     setEditingCatalog(catalog);
   };
 
-  const handleDelete = (catalog: CatalogSource) => {
-    setDeletingCatalog(catalog);
+  const handleDelete = async (catalog: CatalogSource) => {
+    // Verificar si es un catálogo conectado (Shopify o WooCommerce)
+    const isConnectedCatalog = catalog.platform === 'shopify' || catalog.platform === 'woocommerce';
+
+    if (isConnectedCatalog && catalog.status === 'connected') {
+      // No permitir eliminar si está conectado
+      await Swal.fire({
+        icon: 'warning',
+        title: 'No se puede eliminar',
+        html: `
+          <p class="text-slate-700 mb-3">
+            No puedes eliminar este catálogo mientras la tienda esté conectada.
+          </p>
+          <p class="text-slate-600 text-sm">
+            <strong>Para eliminar este catálogo:</strong><br>
+            Primero debes desconectar tu tienda de ${catalog.platform === 'shopify' ? 'Shopify' : 'WooCommerce'}
+            desde la página de configuración.
+          </p>
+        `,
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#0ea5e9',
+      });
+      return;
+    }
+
+    // Mostrar confirmación de eliminación
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: '¿Eliminar catálogo?',
+      html: `
+        <p class="text-slate-700 mb-3">
+          Estás a punto de eliminar el catálogo <strong>"${catalog.catalogName}"</strong>
+        </p>
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+          <p class="text-sm text-red-800 font-semibold mb-2">
+            ⚠️ Esta operación es irreversible
+          </p>
+          <p class="text-sm text-red-700">
+            Se eliminarán permanentemente:
+          </p>
+          <ul class="text-sm text-red-700 mt-2 text-left list-disc list-inside">
+            <li>${catalog.totalProducts} productos</li>
+            <li>${catalog.totalImages} imágenes</li>
+            <li>${catalog.totalCategories} categorías</li>
+            <li>Todo el historial de sincronización</li>
+          </ul>
+        </div>
+        <p class="text-slate-600 text-sm">
+          Esta acción no se puede deshacer. ¿Estás seguro de continuar?
+        </p>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#64748b',
+      reverseButtons: true,
+    });
+
+    if (result.isConfirmed) {
+      await confirmDelete(catalog);
+    }
   };
 
   const confirmEdit = async (newName: string) => {
@@ -142,20 +208,38 @@ export default function CatalogsPage() {
     }
   };
 
-  const confirmDelete = async () => {
-    if (!deletingCatalog) return;
-
+  const confirmDelete = async (catalog: CatalogSource) => {
     try {
-      const result = await deleteCatalog(deletingCatalog.id);
+      const result = await deleteCatalog(catalog.id);
       if (result.success) {
+        await Swal.fire({
+          icon: 'success',
+          title: '¡Catálogo eliminado!',
+          text: 'El catálogo ha sido eliminado exitosamente.',
+          confirmButtonText: 'Aceptar',
+          confirmButtonColor: '#0ea5e9',
+          timer: 2000,
+          timerProgressBar: true,
+        });
         await loadCatalogs();
-        setDeletingCatalog(null);
       } else {
-        alert(`Error: ${result.error}`);
+        await Swal.fire({
+          icon: 'error',
+          title: 'Error al eliminar',
+          text: result.error || 'No se pudo eliminar el catálogo',
+          confirmButtonText: 'Aceptar',
+          confirmButtonColor: '#0ea5e9',
+        });
       }
     } catch (error) {
       console.error('Error deleting:', error);
-      alert('Error al eliminar el catálogo');
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Ocurrió un error al eliminar el catálogo',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#0ea5e9',
+      });
     }
   };
 
@@ -179,31 +263,76 @@ export default function CatalogsPage() {
 
       <div className="relative z-10 container mx-auto px-4 py-10 max-w-7xl space-y-6">
         {/* Header */}
-        <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-[0_22px_60px_rgba(15,23,42,0.14)] p-6 md:p-8">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-2">
-              <Button
-                variant="ghost"
-                onClick={() => router.push('/')}
-                className="gap-2 text-slate-600 hover:text-slate-900"
-              >
-                <ArrowLeft size={16} />
-                Volver al inicio
-              </Button>
-              <h1 className="text-3xl md:text-4xl font-semibold text-slate-900">
-                Todos los catálogos
-              </h1>
-              <p className="text-slate-600">
-                Gestiona todos tus catálogos de productos en un solo lugar
-              </p>
+        <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-[0_22px_60px_rgba(15,23,42,0.14)] overflow-hidden">
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-6 md:px-8 py-6 border-b border-slate-200">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-3 flex-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-sky-500 to-sky-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-sky-200">
+                    <FolderOpen className="w-6 h-6 text-white" />
+                  </div>
+                  <h1 className="text-2xl md:text-3xl font-semibold text-slate-900">
+                    Todos los catálogos
+                  </h1>
+                </div>
+                <p className="text-slate-600">
+                  Gestiona todos tus catálogos de productos en un solo lugar
+                </p>
+              </div>
+
+              {/* Action Button - Right Side */}
+              <div className="flex items-center gap-3">
+                <Button
+                  onClick={() => router.push('/')}
+                  className="gap-2 bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200"
+                >
+                  <Home size={18} />
+                  Volver al inicio
+                </Button>
+              </div>
             </div>
-            <Button
-              onClick={() => alert('Crear nuevo - Por implementar')}
-              className="h-12 text-base bg-slate-900 text-white hover:bg-slate-800 font-semibold"
-            >
-              <Plus className="mr-2" size={18} />
-              Nuevo catálogo
-            </Button>
+          </div>
+
+          {/* Stats Section */}
+          <div className="px-6 md:px-8 py-6">
+            <div className="grid grid-cols-3 gap-8">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-sky-100 flex items-center justify-center">
+                  <FolderTree className="w-6 h-6 text-sky-600" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-slate-900">{catalogs.length}</div>
+                  <div className="text-base font-bold text-slate-700">
+                    {catalogs.length === 1 ? 'Catálogo' : 'Catálogos'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-violet-100 flex items-center justify-center">
+                  <Package className="w-6 h-6 text-violet-600" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-slate-900">
+                    {catalogs.reduce((sum, cat) => sum + (cat.totalProducts || 0), 0)}
+                  </div>
+                  <div className="text-base font-bold text-slate-700">Productos totales</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center">
+                  <Images className="w-6 h-6 text-amber-600" />
+                </div>
+                <div>
+                  <div className="text-2xl font-bold text-slate-900">
+                    {catalogs.reduce((sum, cat) => sum + (cat.totalImages || 0), 0)}
+                  </div>
+                  <div className="text-base font-bold text-slate-700">Imágenes totales</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -221,7 +350,7 @@ export default function CatalogsPage() {
                 placeholder="Buscar por nombre o URL..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 h-12 border-2 border-slate-300 rounded-xl bg-slate-50 text-base focus:outline-none focus:ring-0 focus-visible:border-sky-300"
+                className="w-full pl-10 pr-4 h-12 border border-slate-300 rounded-xl bg-slate-50 text-base focus:outline-none focus:ring-0 focus-visible:border-sky-300"
               />
             </div>
           </div>
@@ -265,7 +394,7 @@ export default function CatalogsPage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="px-3 py-2 border-2 border-slate-300 rounded-xl text-sm bg-slate-50 focus:outline-none focus-visible:border-sky-300"
+                className="px-3 py-2 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:outline-none focus-visible:border-sky-300"
               >
                 <option value="recent">Más recientes</option>
                 <option value="name">Nombre A-Z</option>
@@ -289,10 +418,12 @@ export default function CatalogsPage() {
               <CatalogSourceCard
                 key={catalog.id}
                 catalog={catalog}
+                onViewProducts={(catalogId) => router.push(`/catalog/${catalogId}`)}
                 onGeneratePDF={handleGeneratePDF}
                 onSync={handleSync}
                 onVisitStore={handleVisitStore}
                 onMore={() => handleEdit(catalog)}
+                onDelete={() => handleDelete(catalog)}
               />
             ))}
           </div>
@@ -307,18 +438,10 @@ export default function CatalogsPage() {
             onSave={confirmEdit}
             onCancel={() => setEditingCatalog(null)}
             onDelete={() => {
-              setDeletingCatalog(editingCatalog);
+              const catalog = editingCatalog;
               setEditingCatalog(null);
+              handleDelete(catalog);
             }}
-          />
-        )}
-
-        {/* Delete Confirmation Modal */}
-        {deletingCatalog && (
-          <DeleteConfirmationModal
-            catalog={deletingCatalog}
-            onConfirm={confirmDelete}
-            onCancel={() => setDeletingCatalog(null)}
           />
         )}
       </div>
@@ -339,7 +462,7 @@ function FilterButton({ label, active, onClick, count }: FilterButtonProps) {
   return (
     <button
       onClick={onClick}
-      className={`px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-colors ${
+      className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors ${
         active
           ? 'bg-sky-50 text-sky-700 border-sky-200'
           : 'bg-slate-50 text-slate-500 border-slate-300 hover:bg-slate-100 hover:border-slate-400'
@@ -446,69 +569,3 @@ function EditCatalogModal({ catalog, onSave, onCancel, onDelete }: EditCatalogMo
   );
 }
 
-interface DeleteConfirmationModalProps {
-  catalog: CatalogSource;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-function DeleteConfirmationModal({
-  catalog,
-  onConfirm,
-  onCancel,
-}: DeleteConfirmationModalProps) {
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
-            <AlertCircle className="text-red-600" size={24} />
-          </div>
-          <div>
-            <h2 className="text-xl font-semibold text-slate-900">
-              ¿Eliminar catálogo?
-            </h2>
-          </div>
-        </div>
-
-        <p className="text-slate-600 mb-2">
-          Estás a punto de eliminar el catálogo:
-        </p>
-        <p className="font-semibold text-slate-900 mb-4">
-          &quot;{catalog.catalogName}&quot;
-        </p>
-
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <p className="text-sm text-red-800">
-            <strong>Advertencia:</strong> Esta acción eliminará permanentemente:
-          </p>
-          <ul className="text-sm text-red-700 mt-2 space-y-1">
-            <li>• {catalog.totalProducts} productos</li>
-            <li>• Todas las imágenes asociadas</li>
-            <li>• El historial de sincronización</li>
-          </ul>
-          <p className="text-sm text-red-800 mt-2 font-semibold">
-            Esta acción no se puede deshacer.
-          </p>
-        </div>
-
-        <div className="flex gap-3">
-          <Button
-            variant="outline"
-            onClick={onCancel}
-            className="flex-1"
-          >
-            Cancelar
-          </Button>
-          <Button
-            onClick={onConfirm}
-            className="flex-1 bg-red-600 hover:bg-red-700 text-white"
-          >
-            <Trash2 className="mr-2" size={16} />
-            Sí, eliminar
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}

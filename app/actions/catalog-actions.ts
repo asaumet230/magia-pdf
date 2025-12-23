@@ -170,6 +170,22 @@ export async function getCatalogById(catalogId: string): Promise<CatalogData | n
             return null;
         }
 
+        // Calculate total images dynamically
+        const totalImages = catalog.products.filter(
+            (product) => product.image && product.image.trim() !== ''
+        ).length;
+
+        // Calculate total categories dynamically
+        const categorySet = new Set<string>();
+        for (const product of catalog.products) {
+            const categories = product.categories as Array<{ name?: string }> | null;
+            if (Array.isArray(categories)) {
+                categories.forEach((category) => {
+                    if (category?.name) categorySet.add(category.name);
+                });
+            }
+        }
+
         return {
             products: catalog.products.map((p) => ({
                 id: p.id,
@@ -197,8 +213,8 @@ export async function getCatalogById(catalogId: string): Promise<CatalogData | n
             catalogName: catalog.catalogName,
             platform: catalog.platform,
             lastSyncAt: catalog.lastSyncAt,
-            totalCategories: catalog.totalCategories,
-            totalImages: catalog.totalImages,
+            totalCategories: categorySet.size,
+            totalImages: totalImages,
             totalValue: catalog.totalValue,
         };
     } catch (error) {

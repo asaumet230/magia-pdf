@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, FileText, LogOut, MousePointer2, Settings } from 'lucide-react';
+import { Clock, FileText, Library, LogOut, MousePointer2, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HomeHeaderProps {
@@ -51,6 +51,14 @@ export function HomeHeader({
           >
             <Settings size={16} />
             Configuración
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => onNavigate('/catalogs')}
+            className="gap-2 border-slate-300 bg-white/90 shadow-sm shadow-slate-200/80 hover:bg-white hover:shadow-md hover:shadow-sky-200/70"
+          >
+            <Library size={16} />
+            Catálogos
           </Button>
           <Button
             variant="ghost"

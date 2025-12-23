@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Boxes, ExternalLink, Image as ImageIcon, Layers, ArrowRight } from 'lucide-react';
+import { Boxes, ExternalLink, Image as ImageIcon, Layers, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CatalogSummary } from '@/app/actions/catalog-management';
 import { cn } from '@/lib/utils';
@@ -30,8 +30,8 @@ export function RecentCatalogsSection({
           onClick={onViewAll}
           className="gap-2 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
         >
+          <Library size={16} />
           Ver todos
-          <ArrowRight size={16} />
         </Button>
       </div>
 
@@ -64,7 +64,7 @@ function CatalogRow({ catalog }: CatalogRowProps) {
               <span className="text-xs text-slate-500">{formatDate(catalog.lastSync)}</span>
             </div>
             <h3 className="text-lg font-semibold text-slate-900">{catalog.catalogName}</h3>
-            <p className="text-sm text-slate-600">{catalog.url}</p>
+            <p className="text-sm text-slate-600">Web: {catalog.url}</p>
           </div>
         </div>
 
@@ -78,7 +78,7 @@ function CatalogRow({ catalog }: CatalogRowProps) {
           asChild
           size="sm"
           variant="outline"
-          className="gap-2 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+          className="gap-2 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
         >
           <a href={`/catalog/${catalog.id}`}>
             <ExternalLink size={14} />
