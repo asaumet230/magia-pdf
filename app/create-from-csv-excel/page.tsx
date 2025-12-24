@@ -2,7 +2,16 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  FileText,
+  Home,
+  Image,
+  Loader2,
+  SlidersHorizontal,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   FileDropzone,
@@ -19,6 +28,20 @@ import Swal from 'sweetalert2';
 
 type Step = 'upload' | 'mapping' | 'validation' | 'creating';
 
+const STEP_ORDER: Step[] = ['upload', 'mapping', 'validation', 'creating'];
+const STEP_LABELS: Record<Step, string> = {
+  upload: 'Sube tus archivos',
+  mapping: 'Revisa columnas',
+  validation: 'Valida imágenes',
+  creating: 'Generando PDF',
+};
+const STEP_ICONS: Record<Step, JSX.Element> = {
+  upload: <Upload className="w-4 h-4" />,
+  mapping: <SlidersHorizontal className="w-4 h-4" />,
+  validation: <Image className="w-4 h-4" />,
+  creating: <Sparkles className="w-4 h-4" />,
+};
+
 export default function CreateFromCSVPage() {
   const router = useRouter();
 
@@ -31,6 +54,16 @@ export default function CreateFromCSVPage() {
   const [matchingReport, setMatchingReport] = useState<MatchingReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [catalogName, setCatalogName] = useState('');
+
+  const showError = async (title: string, text: string) => {
+    await Swal.fire({
+      icon: 'error',
+      title,
+      text,
+    });
+  };
+
+  const getStepIndex = (value: Step) => STEP_ORDER.indexOf(value);
 
   // Handler: Archivo seleccionado
   const handleFileSelected = (selectedFile: File) => {
@@ -60,11 +93,7 @@ export default function CreateFromCSVPage() {
       const response = await parseCSVFile(formData);
 
       if (!response.success) {
-        await Swal.fire({
-          icon: 'error',
-          title: 'Error al analizar archivo',
-          text: response.error,
-        });
+        await showError('Error al analizar archivo', response.error);
         return;
       }
 
@@ -72,11 +101,7 @@ export default function CreateFromCSVPage() {
       setColumnMapping(response.data!.parsedData.detectedColumns);
       setStep('mapping');
     } catch (error) {
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al procesar el archivo',
-      });
+      await showError('Error', 'Error al procesar el archivo');
     } finally {
       setLoading(false);
     }
@@ -98,22 +123,14 @@ export default function CreateFromCSVPage() {
       });
 
       if (!response.success) {
-        await Swal.fire({
-          icon: 'error',
-          title: 'Error en matching',
-          text: response.error,
-        });
+        await showError('Error en matching', response.error);
         return;
       }
 
       setMatchingReport(response.data!.matchingReport);
       setStep('validation');
     } catch (error) {
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al hacer matching de imágenes',
-      });
+      await showError('Error', 'Error al hacer matching de imágenes');
     } finally {
       setLoading(false);
     }
@@ -144,11 +161,7 @@ export default function CreateFromCSVPage() {
       const response = await createCSVCatalog(formData);
 
       if (!response.success) {
-        await Swal.fire({
-          icon: 'error',
-          title: 'Error al crear catálogo',
-          text: response.error,
-        });
+        await showError('Error al crear catálogo', response.error);
         setStep('validation');
         return;
       }
@@ -168,11 +181,7 @@ export default function CreateFromCSVPage() {
       router.push(`/catalog/${response.data!.catalogId}`);
     } catch (error) {
       console.error('Error creating catalog:', error);
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al crear el catálogo',
-      });
+      await showError('Error', 'Error al crear el catálogo');
       setStep('validation');
     } finally {
       setLoading(false);
@@ -180,54 +189,105 @@ export default function CreateFromCSVPage() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-sky-50">
-      <div className="max-w-5xl mx-auto px-4 py-12">
-        {/* Header */}
-        <div className="mb-8">
-          <Button variant="ghost" onClick={() => router.push('/')} className="mb-4">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Volver
-          </Button>
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">Crear catálogo desde CSV/Excel</h1>
-          <p className="text-lg text-slate-600">
-            Sube tu archivo con productos e imágenes para generar un catálogo en PDF
-          </p>
-        </div>
+    <div className="min-h-screen bg-slate-100 text-slate-900 relative">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.16),transparent_32%),radial-gradient(circle_at_80%_0%,rgba(14,165,233,0.18),transparent_28%),radial-gradient(circle_at_50%_65%,rgba(59,130,246,0.14),transparent_30%)] overflow-hidden" />
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] bg-size-[140px_140px] overflow-hidden" />
 
-        {/* Steps Indicator */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between max-w-2xl mx-auto">
-            {['upload', 'mapping', 'validation', 'creating'].map((s, index) => (
-              <div key={s} className="flex items-center">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                    step === s
-                      ? 'bg-sky-500 text-white'
-                      : ['upload', 'mapping', 'validation', 'creating'].indexOf(step) >
-                          index
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {index + 1}
+      <div className="relative z-10 container mx-auto px-4 py-12 max-w-6xl space-y-8 overflow-visible">
+        {/* Header + Steps */}
+        <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-[0_22px_60px_rgba(15,23,42,0.14)] overflow-hidden">
+          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-6 md:px-8 py-6 border-b border-slate-200">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-3 flex-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-sky-500 to-sky-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-sky-200">
+                    <FileText className="w-5 h-5 text-white" />
+                  </div>
+                  <h1 className="text-2xl md:text-3xl font-semibold text-slate-900">
+                    Crear catálogo desde CSV/Excel
+                  </h1>
                 </div>
-                {index < 3 && (
-                  <div
-                    className={`w-16 h-1 mx-2 ${
-                      ['upload', 'mapping', 'validation', 'creating'].indexOf(step) >
-                      index
-                        ? 'bg-emerald-500'
-                        : 'bg-slate-200'
-                    }`}
-                  />
-                )}
+                <p className="text-slate-600">
+                  Sube tu archivo con productos e imágenes para generar un catálogo en PDF
+                </p>
               </div>
-            ))}
+
+              <div className="flex items-center gap-3">
+                <Button
+                  onClick={() => router.push('/')}
+                  className="gap-2 bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200"
+                >
+                  <Home size={18} />
+                  Volver al inicio
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="px-6 md:px-8 py-6">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <p className="text-sm font-semibold text-sky-700">Paso a paso</p>
+                <h2 className="text-xl font-semibold text-slate-900">
+                  Completa estos pasos en orden
+                </h2>
+              </div>
+              <span className="text-sm text-slate-500">
+                Paso {getStepIndex(step) + 1} de {STEP_ORDER.length}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-center gap-6 max-w-5xl mx-auto">
+              {STEP_ORDER.map((s, index) => {
+                const isActive = step === s;
+                const isComplete = getStepIndex(step) > index;
+
+                return (
+                  <div key={s} className="flex items-center gap-6 flex-1">
+                    <div className="flex flex-col items-center gap-3 min-w-[110px]">
+                      <div
+                        className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-semibold border-2 ${
+                          isActive
+                            ? 'bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200'
+                            : isComplete
+                              ? 'bg-emerald-500 text-white border-emerald-500 shadow-lg shadow-emerald-200'
+                              : 'bg-white text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        {index + 1}
+                      </div>
+                      <p
+                        className={`text-sm font-semibold text-center flex items-center gap-2 ${
+                          isActive
+                            ? 'text-sky-700'
+                            : isComplete
+                              ? 'text-emerald-700'
+                              : 'text-slate-600'
+                        }`}
+                      >
+                        <span>{STEP_ICONS[s]}</span>
+                        {STEP_LABELS[s]}
+                      </p>
+                    </div>
+
+                    {index < STEP_ORDER.length - 1 && (
+                      <div className="flex-1 flex items-center">
+                        <div
+                          className={`h-2 w-full rounded-full ${
+                            isComplete ? 'bg-emerald-500' : 'bg-slate-200'
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
         {/* Content */}
-        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 p-8">
+        <div className="bg-white/95 rounded-3xl shadow-lg border border-slate-200 p-8">
           {/* Step 1: Upload */}
           {step === 'upload' && (
             <div className="space-y-6">
@@ -248,12 +308,12 @@ export default function CreateFromCSVPage() {
               <FileDropzone onFileSelected={handleFileSelected} />
               <ImageDropzone onImagesSelected={handleImagesSelected} />
 
-              <div className="flex justify-end">
+              <div className="flex justify-center">
                 <Button
                   onClick={handleAnalyzeFile}
                   disabled={!file || !catalogName || loading}
                   size="lg"
-                  className="px-8"
+                  className="px-12 py-6 text-lg shadow-lg shadow-sky-200"
                 >
                   {loading ? (
                     <>

@@ -46,19 +46,19 @@ export function HomeHeader({
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            onClick={() => onNavigate('/settigns')}
-            className="gap-2 border-slate-300 bg-white/90 shadow-sm shadow-slate-200/80 hover:bg-white hover:shadow-md hover:shadow-sky-200/70"
-          >
-            <Settings size={16} />
-            Configuración
-          </Button>
-          <Button
-            variant="outline"
             onClick={() => onNavigate('/catalogs')}
             className="gap-2 border-slate-300 bg-white/90 shadow-sm shadow-slate-200/80 hover:bg-white hover:shadow-md hover:shadow-sky-200/70"
           >
             <Library size={16} />
             Catálogos
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => onNavigate('/settigns')}
+            className="gap-2 border-slate-300 bg-white/90 shadow-sm shadow-slate-200/80 hover:bg-white hover:shadow-md hover:shadow-sky-200/70"
+          >
+            <Settings size={16} />
+            Configuración
           </Button>
           <Button
             variant="ghost"
