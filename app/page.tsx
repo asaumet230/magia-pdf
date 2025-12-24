@@ -192,17 +192,22 @@ export default function Home() {
     setSelectedSource(sourceId as SourceType);
 
     if (sourceId === 'shopify') {
-      router.push('/shopify-configuracion');
+      router.push('/shopify-settings');
       return;
     }
 
     if (sourceId === 'woocommerce') {
-      router.push('/woocommerce-configuracion');
+      router.push('/woocommerce-settings');
       return;
     }
 
-    if (sourceId === 'csv-images' || sourceId === 'csv-ai') {
-      alert(`Funcionalidad "${sourceId}" próximamente disponible`);
+    if (sourceId === 'csv-images') {
+      router.push('/create-from-csv-excel');
+      return;
+    }
+
+    if (sourceId === 'csv-ai') {
+      alert('Funcionalidad "CSV + IA" próximamente disponible');
     }
   };
 
