@@ -51,15 +51,17 @@ export function FileDropzone({
   );
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn('space-y-6', className)}>
       {/* Header */}
       <div className="flex items-center gap-2">
         <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
           <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Archivo de productos</h3>
-          <p className="text-sm text-slate-600">Carga tu Excel o CSV con los datos</p>
+          <h3 className="text-lg font-bold text-slate-900">Archivo de productos</h3>
+          <p className="text-sm text-slate-600">
+            Carga tu Excel o CSV con los datos
+          </p>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -35,7 +35,7 @@ const STEP_LABELS: Record<Step, string> = {
   validation: 'Valida imágenes',
   creating: 'Generando PDF',
 };
-const STEP_ICONS: Record<Step, JSX.Element> = {
+const STEP_ICONS: Record<Step, ReactElement> = {
   upload: <Upload className="w-4 h-4" />,
   mapping: <SlidersHorizontal className="w-4 h-4" />,
   validation: <Image className="w-4 h-4" />,
@@ -93,7 +93,7 @@ export default function CreateFromCSVPage() {
       const response = await parseCSVFile(formData);
 
       if (!response.success) {
-        await showError('Error al analizar archivo', response.error);
+        await showError('Error al analizar archivo', response.error ?? 'Error desconocido');
         return;
       }
 
@@ -123,7 +123,7 @@ export default function CreateFromCSVPage() {
       });
 
       if (!response.success) {
-        await showError('Error en matching', response.error);
+        await showError('Error en matching', response.error ?? 'Error desconocido');
         return;
       }
 
@@ -161,7 +161,7 @@ export default function CreateFromCSVPage() {
       const response = await createCSVCatalog(formData);
 
       if (!response.success) {
-        await showError('Error al crear catálogo', response.error);
+        await showError('Error al crear catálogo', response.error ?? 'Error desconocido');
         setStep('validation');
         return;
       }
@@ -196,11 +196,11 @@ export default function CreateFromCSVPage() {
       <div className="relative z-10 container mx-auto px-4 py-12 max-w-6xl space-y-8 overflow-visible">
         {/* Header + Steps */}
         <div className="rounded-3xl border border-slate-200 bg-white/95 shadow-[0_22px_60px_rgba(15,23,42,0.14)] overflow-hidden">
-          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-6 md:px-8 py-6 border-b border-slate-200">
+          <div className="bg-linear-to-r from-slate-50 to-slate-100/50 px-6 md:px-8 py-6 border-b border-slate-200">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex flex-col gap-3 flex-1">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-sky-500 to-sky-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-sky-200">
+                  <div className="w-10 h-10 rounded-lg bg-linear-to-br from-sky-500 to-sky-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-200">
                     <FileText className="w-5 h-5 text-white" />
                   </div>
                   <h1 className="text-2xl md:text-3xl font-semibold text-slate-900">
@@ -246,24 +246,22 @@ export default function CreateFromCSVPage() {
                   <div key={s} className="flex items-center gap-6 flex-1">
                     <div className="flex flex-col items-center gap-3 min-w-[110px]">
                       <div
-                        className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-semibold border-2 ${
-                          isActive
-                            ? 'bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200'
-                            : isComplete
-                              ? 'bg-emerald-500 text-white border-emerald-500 shadow-lg shadow-emerald-200'
-                              : 'bg-white text-slate-600 border-slate-200'
-                        }`}
+                        className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-semibold border-2 ${isActive
+                          ? 'bg-sky-500 text-white border-sky-500 shadow-lg shadow-sky-200'
+                          : isComplete
+                            ? 'bg-emerald-500 text-white border-emerald-500 shadow-lg shadow-emerald-200'
+                            : 'bg-white text-slate-600 border-slate-200'
+                          }`}
                       >
                         {index + 1}
                       </div>
                       <p
-                        className={`text-sm font-semibold text-center flex items-center gap-2 ${
-                          isActive
-                            ? 'text-sky-700'
-                            : isComplete
-                              ? 'text-emerald-700'
-                              : 'text-slate-600'
-                        }`}
+                        className={`text-sm font-semibold text-center flex items-center gap-2 ${isActive
+                          ? 'text-sky-700'
+                          : isComplete
+                            ? 'text-emerald-700'
+                            : 'text-slate-600'
+                          }`}
                       >
                         <span>{STEP_ICONS[s]}</span>
                         {STEP_LABELS[s]}
@@ -273,9 +271,8 @@ export default function CreateFromCSVPage() {
                     {index < STEP_ORDER.length - 1 && (
                       <div className="flex-1 flex items-center">
                         <div
-                          className={`h-2 w-full rounded-full ${
-                            isComplete ? 'bg-emerald-500' : 'bg-slate-200'
-                          }`}
+                          className={`h-2 w-full rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-slate-200'
+                            }`}
                         />
                       </div>
                     )}
@@ -293,7 +290,7 @@ export default function CreateFromCSVPage() {
             <div className="space-y-6">
               {/* Catalog Name */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
+                <label className="block text-base md:text-lg font-bold text-slate-900 mb-2">
                   Nombre del catálogo
                 </label>
                 <input
@@ -303,6 +300,9 @@ export default function CreateFromCSVPage() {
                   placeholder="Mi Catálogo 2025"
                   className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
+                <p className="mt-2 text-sm md:text-base  text-slate-600">
+                  Este nombre aparecerá como título principal en tu catálogo.
+                </p>
               </div>
 
               <FileDropzone onFileSelected={handleFileSelected} />

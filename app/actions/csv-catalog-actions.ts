@@ -6,8 +6,7 @@ import { SKUNormalizer } from '@/lib/matchers/SKUNormalizer';
 import { CSVCatalogOrchestrator } from '@/lib/services/csv-catalog-orchestrator';
 import { ColumnMapping, ParsedData } from '@/lib/parsers/interfaces/IFileParser';
 import { MatchingReport } from '@/lib/matchers/interfaces/ISKUMatcher';
-import { cookies } from 'next/headers';
-import { verifyToken } from '@/lib/auth/jwt';
+import { getSession } from '@/lib/auth/session';
 
 /**
  * Server Actions para el flujo CSV + Imágenes
@@ -128,25 +127,15 @@ export async function matchProductImages(data: {
 export async function createCSVCatalog(formData: FormData): Promise<CreateCatalogResponse> {
   try {
     // Verificar autenticación
-    const cookieStore = await cookies();
-    const token = cookieStore.get('auth-token')?.value;
-
-    if (!token) {
+    const session = await getSession();
+    if (!session) {
       return {
         success: false,
         error: 'No autenticado',
       };
     }
 
-    const payload = await verifyToken(token);
-    if (!payload) {
-      return {
-        success: false,
-        error: 'Sesión inválida',
-      };
-    }
-
-    const userId = payload.userId as string;
+    const userId = session.userId;
 
     // Extraer datos del FormData
     const file = formData.get('file') as File;

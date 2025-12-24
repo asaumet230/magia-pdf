@@ -81,8 +81,10 @@ export function ImageDropzone({
           <Images className="w-5 h-5 text-purple-600" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Imágenes de productos</h3>
-          <p className="text-sm text-slate-600">Nombra las imágenes con el SKU del producto</p>
+          <h3 className="text-lg font-bold text-slate-900">Imágenes de productos</h3>
+          <p className="text-sm text-slate-600">
+            Nombra las imágenes con el SKU del producto
+          </p>
         </div>
       </div>
 
