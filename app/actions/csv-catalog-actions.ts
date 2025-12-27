@@ -70,12 +70,15 @@ export async function parseCSVFile(formData: FormData): Promise<ParseFileRespons
       };
     }
 
-    // Retornar datos + preview
+    // Retornar datos + preview (incluyendo unmappedColumns para atributos personalizados)
+    // IMPORTANTE: NO incluir rawRows en el response al cliente (error de serialización)
+    const { rawRows, ...parsedDataWithoutRaw } = parsedData;
+
     return {
       success: true,
       data: {
-        parsedData,
-        preview: parsedData.products.slice(0, 5), // Primeros 5 productos
+        parsedData: parsedDataWithoutRaw,
+        preview: parsedData.products.slice(0, 5), // Primeros 5 productos para vista previa
       },
     };
   } catch (error) {
@@ -89,12 +92,47 @@ export async function parseCSVFile(formData: FormData): Promise<ParseFileRespons
 
 /**
  * Paso 2: Realiza matching entre productos e imágenes
+ * IMPORTANTE: Re-parsea el archivo con el mapping del usuario para asegurar SKUs correctos
  */
 export async function matchProductImages(data: {
-  products: any[];
+  file: File;
+  columnMapping: ColumnMapping;
   imageSKUs: string[];
 }): Promise<MatchImagesResponse> {
   try {
+    // Re-parsear el archivo con el mapping del usuario
+    const parser = FileParserFactory.create(data.file.name);
+    const parsedData = await parser.parse(data.file);
+
+    // IMPORTANTE: Usar rawRows del Excel, NO los productos ya transformados
+    if (!parsedData.rawRows || parsedData.rawRows.length === 0) {
+      throw new Error('No hay datos raw disponibles para matching');
+    }
+
+    console.log(`📂 Parseando con mapping del usuario:`);
+    console.log(`  - SKU column: "${data.columnMapping.sku}"`);
+    console.log(`  - Name column: "${data.columnMapping.name}"`);
+    console.log(`  - Price column: "${data.columnMapping.price}"`);
+
+    // Re-crear productos con el mapping actualizado del usuario
+    const products = parsedData.rawRows.map((row: any, index: number) => {
+      const sku = (row[data.columnMapping.sku] || '').toString().trim();
+      const name = (row[data.columnMapping.name] || '').toString().trim();
+      const priceValue = row[data.columnMapping.price];
+      const price = typeof priceValue === 'number'
+        ? priceValue
+        : parseFloat((priceValue || '0').toString().replace(/[^0-9.-]/g, ''));
+
+      const product: any = { sku, name, price };
+
+      // DEBUG: Log primeras 3 filas
+      if (index < 3) {
+        console.log(`  📦 Row ${index + 1}: SKU="${sku}" Name="${name}" Price=${price}`);
+      }
+
+      return product;
+    });
+
     const matcher = new FuzzyMatcher();
 
     // Convertir imageSKUs a formato esperado
@@ -103,7 +141,9 @@ export async function matchProductImages(data: {
       sku,
     }));
 
-    const matchingReport = await matcher.match(data.products, images);
+    console.log(`🖼️  Imágenes para matching: ${images.length}`, images.map(i => i.sku));
+
+    const matchingReport = await matcher.match(products, images);
 
     return {
       success: true,

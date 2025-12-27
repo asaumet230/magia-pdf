@@ -20,12 +20,18 @@ export class FuzzyMatcher implements ISKUMatcher {
     products: ParsedProduct[],
     images: Array<{ file: File; sku: string }>
   ): Promise<MatchingReport> {
+    // DEBUG: Log de productos e imágenes
+    console.log('🔍 FuzzyMatcher - Iniciando matching');
+    console.log('📦 Productos:', products.length, products.map(p => p.sku));
+    console.log('🖼️  Imágenes:', images.length, images.map(i => i.sku));
+
     // Crear mapa de imágenes por SKU normalizado
     const imageMap = new Map<string, { file: File; sku: string }>();
     const duplicateSKUs = new Set<string>();
 
     images.forEach((img) => {
       const normalizedSKU = this.normalizeSKU(img.sku);
+      console.log(`  Imagen: "${img.sku}" → normalizado: "${normalizedSKU}"`);
 
       // Detectar duplicados
       if (imageMap.has(normalizedSKU)) {
@@ -42,6 +48,8 @@ export class FuzzyMatcher implements ISKUMatcher {
     products.forEach((product) => {
       const normalizedProductSKU = this.normalizeSKU(product.sku);
       const matchedImage = imageMap.get(normalizedProductSKU);
+
+      console.log(`  Producto: "${product.sku}" → normalizado: "${normalizedProductSKU}" → match: ${matchedImage ? '✓' : '✗'}`);
 
       if (matchedImage) {
         matched.push({

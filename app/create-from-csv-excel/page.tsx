@@ -109,16 +109,18 @@ export default function CreateFromCSVPage() {
 
   // Handler: Confirmar mapeo
   const handleConfirmMapping = async (mapping: ColumnMapping) => {
-    if (!parsedData) return;
+    if (!parsedData || !file) return;
 
     setColumnMapping(mapping);
     setLoading(true);
 
     try {
       // Hacer matching de productos e imágenes
+      // IMPORTANTE: Pasamos el archivo y el mapping para que se re-parsee con el mapping correcto
       const imageSKUs = images.map((img) => img.sku);
       const response = await matchProductImages({
-        products: parsedData.products,
+        file,
+        columnMapping: mapping,
         imageSKUs,
       });
 
@@ -335,6 +337,7 @@ export default function CreateFromCSVPage() {
               <ColumnMapper
                 detectedMapping={columnMapping}
                 rawHeaders={parsedData.rawHeaders}
+                previewData={parsedData.products.slice(0, 5)}
                 onConfirm={handleConfirmMapping}
                 onCancel={() => setStep('upload')}
               />

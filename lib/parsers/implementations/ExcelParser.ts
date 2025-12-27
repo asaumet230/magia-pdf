@@ -6,6 +6,7 @@ import {
   ValidationResult,
   ValidationError,
   ValidationWarning,
+  ColumnMapping,
 } from '../interfaces/IFileParser';
 import { ColumnDetector } from '../ColumnDetector';
 
@@ -60,11 +61,26 @@ export class ExcelParser implements IFileParser {
       // Transformar filas a ParsedProduct
       const products = this.transformRows(rawData, detectedColumns);
 
+      // Identificar columnas no mapeadas (para sugerir como atributos)
+      const mappedColumns = [
+        detectedColumns.sku,
+        detectedColumns.name,
+        detectedColumns.price,
+        detectedColumns.description,
+        detectedColumns.category,
+        detectedColumns.stock,
+        detectedColumns.imageUrl
+      ].filter(Boolean);
+
+      const unmappedColumns = rawHeaders.filter(h => !mappedColumns.includes(h));
+
       return {
         products,
         totalRows: rawData.length,
         detectedColumns,
         rawHeaders,
+        unmappedColumns,
+        rawRows: rawData  // IMPORTANTE: Retornar datos raw para re-parseo
       };
     } catch (error) {
       throw new Error(
@@ -100,8 +116,11 @@ export class ExcelParser implements IFileParser {
       };
     }
 
-    // 2. Validar SKUs únicos
+    // 2. Validar SKUs (vacíos son error, duplicados son warning)
+    // NOTA: SKUs duplicados son normales en catálogos con variantes (tallas, colores)
     const skuSet = new Set<string>();
+    const duplicateSKUs = new Set<string>();
+
     data.products.forEach((product, index) => {
       if (!product.sku || product.sku.trim() === '') {
         errors.push({
@@ -111,16 +130,19 @@ export class ExcelParser implements IFileParser {
           column: data.detectedColumns.sku,
         });
       } else if (skuSet.has(product.sku)) {
-        errors.push({
-          type: 'DUPLICATE_SKU',
-          message: `SKU duplicado: ${product.sku}`,
-          row: index + 2,
-          column: data.detectedColumns.sku,
-        });
+        duplicateSKUs.add(product.sku);
       } else {
         skuSet.add(product.sku);
       }
     });
+
+    // Agregar warning si hay SKUs duplicados (probablemente variantes)
+    if (duplicateSKUs.size > 0) {
+      warnings.push({
+        type: 'DUPLICATE_SKU',
+        message: `Se encontraron ${duplicateSKUs.size} SKUs con variantes (tallas, colores, etc.): ${Array.from(duplicateSKUs).join(', ')}`,
+      });
+    }
 
     // 3. Validar precios válidos
     data.products.forEach((product, index) => {
@@ -158,23 +180,61 @@ export class ExcelParser implements IFileParser {
    */
   private transformRows(
     rawData: any[],
-    mapping: { sku: string; name: string; price: string; description?: string; category?: string }
+    mapping: ColumnMapping
   ): ParsedProduct[] {
     return rawData.map((row) => {
       // Extraer precio y parsearlo
       const priceStr = row[mapping.price] || '0';
       const price = this.parsePrice(priceStr);
 
-      return {
+      // Extraer atributos personalizados (si están habilitados)
+      const attributes: Array<{ name: string; options: string[]; type?: string; unit?: string }> = [];
+
+      if (mapping.customAttributes) {
+        mapping.customAttributes
+          .filter(attr => attr.enabled)
+          .forEach(attr => {
+            const value = row[attr.columnName];
+            if (value !== undefined && value !== null && value !== '') {
+              const displayValue = attr.unit
+                ? `${value} ${attr.unit}`
+                : value.toString();
+
+              attributes.push({
+                name: attr.displayName,
+                options: [displayValue],  // Array para compatibilidad con WooCommerce
+                type: attr.type,
+                unit: attr.unit
+              });
+            }
+          });
+      }
+
+      const product: ParsedProduct = {
         sku: (row[mapping.sku] || '').toString().trim(),
         name: (row[mapping.name] || '').toString().trim(),
         price,
         currency: 'USD', // Default, puede ser configurable
         description: mapping.description ? (row[mapping.description] || '').toString().trim() : '',
         category: mapping.category ? (row[mapping.category] || '').toString().trim() : '',
-        // Guardar toda la fila raw para datos adicionales
-        ...row,
       };
+
+      // Agregar atributos si existen
+      if (attributes.length > 0) {
+        product.attributes = attributes;
+      }
+
+      // Agregar campos opcionales estándar
+      if (mapping.stock) {
+        const stockValue = row[mapping.stock];
+        product.stock = stockValue ? parseInt(stockValue.toString(), 10) : undefined;
+      }
+
+      if (mapping.imageUrl) {
+        product.imageUrl = row[mapping.imageUrl]?.toString().trim();
+      }
+
+      return product;
     });
   }
 

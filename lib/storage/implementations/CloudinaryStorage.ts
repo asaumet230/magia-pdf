@@ -9,10 +9,19 @@ import { IImageStorage, UploadedImage, UploadProgress } from '../interfaces/IIma
 export class CloudinaryStorage implements IImageStorage {
   constructor() {
     // Configurar Cloudinary con variables de entorno
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    console.log('☁️  Cloudinary Configuration:');
+    console.log('  - Cloud Name:', cloudName || '❌ MISSING');
+    console.log('  - API Key:', apiKey || '❌ MISSING');
+    console.log('  - API Secret:', apiSecret ? '✅ configured' : '❌ MISSING');
+
     cloudinary.config({
-      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_API_SECRET,
+      cloud_name: cloudName,
+      api_key: apiKey,
+      api_secret: apiSecret,
     });
   }
 
@@ -34,16 +43,20 @@ export class CloudinaryStorage implements IImageStorage {
       // Normalizar SKU para usar como public_id
       const normalizedSKU = this.sanitizeSKU(sku);
 
-      // Upload a Cloudinary
+      // Upload a Cloudinary con optimización agresiva
       const result: UploadApiResponse = await cloudinary.uploader.upload(dataURI, {
         folder: `magia-pdf/${userId}/${catalogId}`,
         public_id: normalizedSKU,
         resource_type: 'image',
         overwrite: true, // Sobreescribir si ya existe
+        format: 'webp', // IMPORTANTE: Convertir a WebP en el upload
         transformation: [
           {
-            quality: 'auto:good', // Optimización automática
-            fetch_format: 'auto', // Formato automático (webp si el browser lo soporta)
+            width: 1500, // Ancho máximo 1500px (suficiente para PDFs de alta calidad)
+            height: 1500, // Alto máximo 1500px
+            crop: 'limit', // Solo redimensionar si es más grande, mantener aspect ratio
+            quality: 85, // Calidad 85% (balance perfecto entre tamaño y calidad)
+            fetch_format: 'webp', // Forzar WebP
           },
         ],
       });
@@ -59,9 +72,18 @@ export class CloudinaryStorage implements IImageStorage {
         size: result.bytes,
       };
     } catch (error) {
-      throw new Error(
-        `Error al subir imagen ${sku}: ${error instanceof Error ? error.message : 'Error desconocido'}`
-      );
+      // Log detallado del error real
+      console.error('❌ Cloudinary upload error for SKU:', sku);
+      console.error('Error type:', typeof error);
+      console.error('Error details:', error);
+
+      const errorMessage = error instanceof Error
+        ? error.message
+        : (typeof error === 'object' && error !== null)
+          ? JSON.stringify(error)
+          : String(error);
+
+      throw new Error(`Error al subir imagen ${sku}: ${errorMessage}`);
     }
   }
 
